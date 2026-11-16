@@ -453,17 +453,20 @@ TOOL_META: dict[tuple[str, str], ToolMeta] = {
     ("POST", "/job-interview-result-request-another-attempt"): _write(
         "request_another_interview_attempt",
         "Re-open interview for another attempt",
-        "Re-open a submitted interview result so the candidate can take it again: "
-        "the attempt is marked failed, the same result goes back to draft and the "
-        "recruiter's decision on it is cleared. The candidate may then continue, "
-        "keeping the answers already given, or start over from scratch. There is no "
-        "preview, and this tool notifies nobody, the candidate included. More "
-        "attempts on the whole interview are set by interview_attempts in "
+        "Give the candidate another attempt at a finished interview attempt, "
+        "submitted or not: the attempt is marked failed, goes back to draft and the "
+        "recruiter's decision on it is cleared, so it no longer counts against the "
+        "attempt limit. A waiting candidate request for a new attempt is closed as "
+        "approved; otherwise the grant is recorded as an approved request. The "
+        "optional reason is stored with it. The candidate gets the \"Another "
+        "attempt requested\" e-mail when the company sends candidate e-mails. The "
+        "credits charged for the attempt are not given back. There is no preview. "
+        "More attempts on the whole interview are set by interview_attempts in "
         "update_interview. Company owners, recruiters and platform admins only. "
         + _RESULT_ID,
-        "readOnlyHint=false / destructiveHint=true: re-opening a submitted result "
-        "changes the candidate's recorded outcome and can invalidate a completed "
-        "assessment. " + _OPEN_WORLD,
+        "readOnlyHint=false / destructiveHint=true: re-opening a result changes the "
+        "candidate's recorded outcome, can invalidate a completed assessment and "
+        "e-mails the candidate. " + _OPEN_WORLD,
     ),
     ("POST", "/assessment-result-set"): _write(
         "set_assessment_result",
@@ -1715,9 +1718,6 @@ _REFERENCE_FIXES: dict[str, tuple[tuple[str, str], ...]] = {
     ),
     "report_technical_issue": (
         ("Do not include passwords or API keys.", "Passwords and API keys do not belong in it."),
-    ),
-    "request_another_interview_attempt": (
-        ("Sends no e-mail: tell the candidate yourself.", "Sends no e-mail; this tool does not tell the candidate."),
     ),
     "request_candidate_documents": (
         ("Use dry_run first to check the input and see who would be e-mailed.", "dry_run checks the input and shows who would be e-mailed."),

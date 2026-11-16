@@ -7759,6 +7759,12 @@
             "format": "uuid",
             "description": "The interview result to reopen for another attempt.",
             "example": "93c98d21-e04d-4a84-9afa-ed154cf73636"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Optional: why the candidate gets another attempt (at most 1000 characters). Stored with the grant in the candidate's attempt history (Pending decisions, New attempts) and shown to the candidate when they had asked for one.",
+            "example": "The video froze during the second question."
           }
         },
         "required": [
@@ -18624,7 +18630,7 @@
           "Results"
         ],
         "summary": "Request another interview attempt",
-        "description": "Reopens a submitted (active + completed) interview result so the candidate can take it again: the attempt is marked failed (\"Marked as unsuccessful by the recruiter\"), the same result goes back to draft and its recruiter decision is cleared. A candidate who continues this interview keeps the answers already given; one who starts a new attempt starts from scratch. Sends no e-mail: tell the candidate yourself.",
+        "description": "Gives the candidate another attempt at an interview: a finished attempt (submitted or not) is marked failed (\"Marked as unsuccessful by the recruiter\"), goes back to draft and its recruiter decision is cleared, so it no longer counts against the attempt limit and the candidate can start again. A candidate request for a new attempt that is waiting is closed as approved; otherwise the grant is recorded as an approved request, with the optional reason. The candidate gets the \"Another attempt requested\" e-mail when the company sends candidate e-mails. The credits charged for the attempt are not given back; the new attempt is charged when it finishes.",
         "security": [
           {
             "bearerAuth": []
@@ -18662,7 +18668,7 @@
             }
           },
           "403": {
-            "description": "Your token is not allowed to use this endpoint (it is not a merchant, merchant owner or admin token), or you may not change this result.",
+            "description": "Your token is not allowed to use this endpoint (it is not a merchant, merchant owner or admin token), you have read-only access, or the result is outside your position access.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18672,7 +18678,7 @@
             }
           },
           "422": {
-            "description": "Validation error: missing/invalid id, result not found, or the result is not in an active+submitted state.",
+            "description": "Validation error: missing/invalid id, a reason over 1000 characters, result not found, or the result is not a finished attempt (still running, already failed or archived).",
             "content": {
               "application/json": {
                 "schema": {
