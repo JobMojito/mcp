@@ -41,7 +41,7 @@ EXPECTED_API_TOOLS = {
     # candidates (ATS)
     "list_candidates", "get_candidate", "list_candidate_filters", "add_candidate_note",
     "set_candidate_tags", "manage_candidate_tag", "preview_candidate_merge", "merge_candidates",
-    "dismiss_candidate_duplicate", "list_segments", "manage_segment", "list_tasks", "save_task",
+    "dismiss_candidate_duplicate", "list_segments", "manage_segment", "move_application_to_position", "list_tasks", "save_task",
     "list_document_requests", "request_candidate_documents", "update_document_request",
     # coaching catalogue, knowledge base
     "list_catalogue_directories", "get_catalogue_directory", "save_catalogue_directory",
@@ -98,7 +98,7 @@ async def test_all_tools_present():
     names = await _tool_names(server.mcp)
     missing = (EXPECTED_API_TOOLS | EXPECTED_DOC_TOOLS) - names
     assert not missing, f"missing tools: {missing}"
-    assert len(EXPECTED_API_TOOLS) == 67
+    assert len(EXPECTED_API_TOOLS) == 68
     # the whole list, so a tool that appears without being curated fails here too
     assert names == EXPECTED_API_TOOLS | EXPECTED_DOC_TOOLS | EXPECTED_SERVER_TOOLS
     # Ignored endpoints must not be exposed.

@@ -1350,6 +1350,27 @@ TOOL_META: dict[tuple[str, str], ToolMeta] = {
         "readOnlyHint=false / destructiveHint=true: delete removes the segment for good. "
         + _OPEN_WORLD,
     ),
+    # --- Move an application to another position (SQL 351) ---
+    ("POST", "/merchant-application-move"): _write(
+        "move_application_to_position",
+        "Move an application to another position",
+        "Move a candidate's application (application_id from get_candidate or "
+        "list_candidates) to another position of the same company "
+        "(target_position_id), for a candidate who fits it better. The new "
+        "application starts at start_step_id (a step of the target from "
+        "get_interview_definition with include=process; by default the first step "
+        "after the pre-screening) and the steps before it are recorded as skipped. "
+        "pre_screening rescore (the default) scores the candidate's CV against the "
+        "target's pre-screening, using one pre-screening credit. The old application "
+        "is closed as not selected without a rejection e-mail unless "
+        "close_application is false. The candidate gets one e-mail, \"Your "
+        "application has moved\", with your optional message, unless "
+        "notify_candidate is false. There is no preview and no undo. Not for "
+        "positions linked to an ATS job. Owners and recruiters with access to both "
+        "positions, and platform admins, only.",
+        "readOnlyHint=false / destructiveHint=true: closes the candidate's application "
+        "for its position, creates a new one and e-mails the candidate. " + _OPEN_WORLD,
+    ),
     # --- Tasks, document requests (SQL 318) ---
     ("GET", "/merchant-task-list"): _read(
         "list_tasks",
