@@ -793,8 +793,9 @@ TOOL_META: dict[tuple[str, str], ToolMeta] = {
         "List avatars and voice templates",
         "List available avatar/voice templates. Each item's `type` decides the "
         "interview modality: `interactive_elevenlabs` = voice-only (no video "
-        "avatar); `interactive_spatius` = realtime interactive 3D avatar (rendered "
-        "in the candidate's browser, 1.25 credits, no early stop); "
+        "avatar); `interactive_spatius` and `interactive_gsplat` = realtime "
+        "interactive 3D avatars (rendered in the candidate's browser, 1.25 credits, "
+        "no early stop; each switched on per company); "
         "`interactive_heygen` = premium realtime interactive video avatar; "
         "`offline_heygen` = pre-recorded, non-interactive avatar. An item's `id` is "
         "the `interview_template_id` of create_interview and create_persona, so the "

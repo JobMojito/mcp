@@ -3442,9 +3442,10 @@
               "interactive_heygen",
               "offline_heygen",
               "interactive_elevenlabs",
-              "interactive_spatius"
+              "interactive_spatius",
+              "interactive_gsplat"
             ],
-            "description": "Type of the linked interview template. `interactive_elevenlabs` is voice-only; the others (`interactive_spatius`, `interactive_heygen`, `offline_heygen`, `offline_elai`, `offline_synthesia`) are avatar-based. Null when the template could not be resolved."
+            "description": "Type of the linked interview template. `interactive_elevenlabs` is voice-only; the others (`interactive_spatius`, `interactive_gsplat`, `interactive_heygen`, `offline_heygen`, `offline_elai`, `offline_synthesia`) are avatar-based. Null when the template could not be resolved."
           },
           "is_voice_only": {
             "type": "boolean",
@@ -23893,6 +23894,7 @@
                 "interactive_heygen",
                 "interactive_elevenlabs",
                 "interactive_spatius",
+                "interactive_gsplat",
                 "offline_heygen",
                 "offline_elai",
                 "offline_synthesia"
