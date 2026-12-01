@@ -9880,6 +9880,14 @@
           "created_at": {
             "type": "string",
             "description": "Written (ISO 8601)."
+          },
+          "note_type_id": {
+            "type": "string",
+            "description": "The note type id (note_types of merchant-candidate-filter-options), when it has one."
+          },
+          "note_type": {
+            "type": "string",
+            "description": "The note type (Call, Interview, ...), when it has one."
           }
         },
         "required": [
@@ -10452,6 +10460,14 @@
             "type": "string",
             "description": "Written (ISO 8601)."
           },
+          "note_type_id": {
+            "type": "string",
+            "description": "The note type id, when one was given."
+          },
+          "note_type": {
+            "type": "string",
+            "description": "The note type, when one was given."
+          },
           "mentioned": {
             "type": "array",
             "items": {
@@ -10959,6 +10975,27 @@
               ]
             },
             "description": "Candidate custom fields (the custom_fields feature)."
+          },
+          "note_types": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Note type id: note_type_id of merchant-candidate-note-add."
+                },
+                "label": {
+                  "type": "string",
+                  "description": "The type, as the company named it (Call, Interview, ...)."
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ]
+            },
+            "description": "The company's note types, in its order (the note_types feature)."
           },
           "list_filters": {
             "type": "object",
@@ -20660,6 +20697,11 @@
                     },
                     "maxItems": 20,
                     "description": "Colleagues to mention (profile.id), at most 20; each gets an e-mail with the note (the mentions feature). Not on a private note."
+                  },
+                  "note_type_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The note's type (Call, Interview, ...): an id from note_types of merchant-candidate-filter-options (the note_types feature)."
                   }
                 },
                 "required": [

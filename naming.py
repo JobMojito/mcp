@@ -1271,7 +1271,8 @@ TOOL_META: dict[tuple[str, str], ToolMeta] = {
         "Add a note to a candidate",
         "Add a note to a candidate (candidate_id) or to one result (result_id), visible to "
         "the team or private to you, optionally mentioning colleagues (each mention gets one "
-        "e-mail). Notes cannot be changed or deleted through this tool.",
+        "e-mail) and with a note type such as Call or Interview (note_type_id from "
+        "list_candidate_filters note_types). Notes cannot be changed or deleted through this tool.",
         "readOnlyHint=false / destructiveHint=true: stores a note the team sees and can "
         "e-mail mentioned colleagues. idempotentHint=false: each call adds another note. "
         + _OPEN_WORLD,
