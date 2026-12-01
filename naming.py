@@ -758,7 +758,9 @@ TOOL_META: dict[tuple[str, str], ToolMeta] = {
         "list_candidates",
         "List and search candidates",
         "List the merchant's candidates, filtered by text, activity tab, source, channel, "
-        "owner, prospect or applicant. To search like the admin's segment builder (tags, "
+        "owner, prospect or applicant. filter_text takes a boolean search: AND, OR, NOT, "
+        "-word, \"exact phrase\" and brackets, e.g. 'barista AND (italian OR spanish) "
+        "-manager'. To search like the admin's segment builder (tags, "
         "positions, steps, status, dates, countries, skills, custom fields...) pass `rules` "
         "as an object (or the same JSON as a string) {\"match\": \"all\", \"rules\": [...]}, field ids and values "
         "from list_candidate_filters, e.g. '{\"match\":\"all\",\"rules\":[{\"field\":"

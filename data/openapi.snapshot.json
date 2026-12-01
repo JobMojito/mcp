@@ -20320,7 +20320,7 @@
           {
             "schema": {
               "type": "string",
-              "description": "Search on candidate name, email, external id, phone and CV skills. Every word must match (case and accents ignored; longer words tolerate typos). Without order_by, the best matches come first. With rules or segment_id it is one more search rule: name, e-mail, phone, external id or skills contain the text."
+              "description": "Search on candidate name, email, external id, phone and CV skills, and (when the company searches documents) the text of their CV, cover letter and files. Plain words: every word must match (case and accents ignored; longer words tolerate typos). A boolean search: AND, OR, NOT (upper case), -word, \\\"an exact phrase\\\" and ( brackets ), for example barista AND (italian OR spanish) -manager; its words match exactly. Without order_by, the best matches come first. With rules or segment_id it is one more search rule: the same search, without typo tolerance."
             },
             "required": false,
             "name": "filter_text",
