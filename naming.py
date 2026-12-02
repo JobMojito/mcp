@@ -1453,6 +1453,38 @@ TOOL_META: dict[tuple[str, str], ToolMeta] = {
         "which every recruiter and past decision uses. idempotentHint=false: each create "
         "makes another reason. " + _OPEN_WORLD,
     ),
+    # --- Booking links (SQL 381) ---
+    ("GET", "/merchant-booking-link-list"): _read(
+        "list_booking_links",
+        "List the company's booking links",
+        "Booking links are recruiters' public pages where candidates book a call in "
+        "the recruiter's free time (url, /book/<owner>/<call> on the candidate portal). "
+        "Each is a position of its own kind with one meeting step: who books is an "
+        "applicant of position_id, and booking links are not listed with the jobs. "
+        "owner_profile_id narrows to one person. Creating links needs the booking "
+        "links feature switched on for the company.",
+        _READ_WHY,
+    ),
+    ("GET", "/merchant-booking-link-get"): _read(
+        "get_booking_link",
+        "Get one of the company's booking links",
+        "One booking link by id: url, owner, who may book (anyone with a name and an "
+        "e-mail, or signed-in candidates), length, place, people booked and upcoming calls.",
+        _READ_WHY,
+    ),
+    ("POST", "/merchant-booking-link-save"): _write(
+        "save_booking_link",
+        "Create or change a booking link",
+        "Without booking_link_id: a new link (name required; the owner is the caller "
+        "unless owner_profile_id names another staff member; length 30, Google Meet, "
+        "anyone may book unless given). With booking_link_id: change it; fields left out "
+        "keep their value; status paused stops new bookings, calls already booked stay. "
+        "The owner cannot change. The full meeting settings are the link's meeting step: "
+        "update_position_step with meeting_step_id. Sends nothing to candidates.",
+        "readOnlyHint=false / destructiveHint=true: it changes a public page candidates "
+        "book on (pausing it stops bookings). idempotentHint=false: each create makes "
+        "another link. " + _OPEN_WORLD,
+    ),
     # --- Feedback ---
     ("POST", "/merchant-feature-request"): ToolMeta(
         name="submit_feature_request",

@@ -221,6 +221,8 @@ TOOLS BY TASK (a description's [label] is the API section it comes from, which c
   request_candidate_documents, update_document_request
 • Reasons: list_reasons, get_reason, save_reason (decision and position status
   reasons; changing them is for owners)
+• Booking links: list_booking_links, get_booking_link, save_booking_link
+  (recruiters' public pages where candidates book a call in their free time)
 • Role-play (simulated persona or coaching persona — chosen with `portal`):
   create_persona
 • Coaching catalogue: list_catalogue_directories, get_catalogue_directory,

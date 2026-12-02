@@ -21,6 +21,10 @@
       "description": "A position's hiring process: its steps and their settings, meeting slots, and copies of positions and interviews."
     },
     {
+      "name": "Booking links",
+      "description": "Recruiters' public pages where candidates book a call in the recruiter's free time; each is a position of its own kind with one meeting step."
+    },
+    {
       "name": "Coaching catalogue",
       "description": "Directories (pages) of the coaching portal catalogue that group coaching sessions and carry custom content pages."
     },
@@ -16590,6 +16594,238 @@
           "previous_application_closed",
           "candidate_notified"
         ]
+      },
+      "BookingLink": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Booking link id: booking_link_id of merchant-booking-link-get and -save."
+          },
+          "name": {
+            "type": "string",
+            "description": "The call's name, shown to candidates on the page and in the e-mails."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused"
+            ],
+            "description": "active: the page takes bookings. paused: the page says it is not taking bookings right now."
+          },
+          "accepting": {
+            "type": "boolean",
+            "description": "True when the page takes bookings now: active, the company switch on and the owner still on the staff."
+          },
+          "url": {
+            "type": "string",
+            "description": "The page on the company's candidate portal. Left out when the company has no portal domain."
+          },
+          "path": {
+            "type": "string",
+            "description": "The page's path: /book/<owner_slug>/<slug>."
+          },
+          "owner_slug": {
+            "type": "string",
+            "description": "The owner's part of the address, the same on every link of the owner."
+          },
+          "slug": {
+            "type": "string",
+            "description": "The call's part of the address."
+          },
+          "owner_profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Whose free time the page offers (a staff profile)."
+          },
+          "owner_name": {
+            "type": "string",
+            "description": "The owner's name."
+          },
+          "who_can_book": {
+            "type": "string",
+            "enum": [
+              "anyone",
+              "signed_in"
+            ],
+            "description": "anyone: a name and an e-mail are enough (an e-mail the company knows confirms with an e-mailed code first). signed_in: candidates sign in first."
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "description": "Length of the call in minutes."
+          },
+          "conference_provider": {
+            "type": "string",
+            "enum": [
+              "meet",
+              "teams",
+              "zoom",
+              "fixed",
+              "in_person"
+            ],
+            "description": "Where the call happens: meet, teams or zoom (a link generated per booking), fixed (one link for every call) or in_person."
+          },
+          "location": {
+            "type": "string",
+            "description": "The place of an in-person call."
+          },
+          "instructions": {
+            "type": "string",
+            "description": "Shown on the page and in the confirmation."
+          },
+          "position_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The position behind the link. Its applications are the people who booked (job-interview-get, the position's results); it is not listed with the jobs."
+          },
+          "meeting_step_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The link's meeting step: its full settings (interviewers, notice, horizon, e-mails) with position-step-update."
+          },
+          "applicants": {
+            "type": "integer",
+            "description": "People who booked through the link (its applications)."
+          },
+          "upcoming": {
+            "type": "integer",
+            "description": "Calls booked and still to come."
+          },
+          "created_at": {
+            "type": "string",
+            "description": "When the link was created (ISO 8601)."
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "When the link last changed (ISO 8601)."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "accepting",
+          "path",
+          "owner_slug",
+          "slug",
+          "owner_profile_id",
+          "who_can_book",
+          "duration_minutes",
+          "position_id",
+          "applicants",
+          "upcoming",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "BookingLinkList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingLink"
+            },
+            "description": "Active links first, then paused ones, each by name. Deleted links are not listed."
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "BookingLinkSave": {
+        "type": "object",
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Optional company to act on. Admins and sub-merchant operators only; other callers always use their token's company."
+          },
+          "booking_link_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The link to change (from merchant-booking-link-list). Left out: a new link is created."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "The call's name, 1 to 120 characters, e.g. \"Intro call\". Required for a new link."
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "The call's part of the address: a-z, 0-9 and single hyphens. Left out on a new link: made from the name."
+          },
+          "owner_profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "New links only: the staff member whose free time the page offers. Left out: the caller. It cannot change later."
+          },
+          "who_can_book": {
+            "type": "string",
+            "enum": [
+              "anyone",
+              "signed_in"
+            ],
+            "description": "anyone (default on a new link): a name and an e-mail are enough. signed_in: candidates sign in first."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused"
+            ],
+            "description": "active (default on a new link) or paused (the page says it is not taking bookings)."
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 1440,
+            "description": "Length of the call, 5 to 1440 minutes (default 30 on a new link)."
+          },
+          "conference_provider": {
+            "type": "string",
+            "enum": [
+              "meet",
+              "teams",
+              "zoom",
+              "fixed",
+              "in_person"
+            ],
+            "description": "meet (default on a new link), teams or zoom: a link generated per booking; fixed: one link for every call; in_person: give a location."
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "The place of an in-person call. An empty string clears it."
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Shown on the page and in the confirmation. An empty string clears it."
+          }
+        }
+      },
+      "BookingLinkSaveResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookingLink"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "created": {
+                "type": "boolean",
+                "description": "True when a new link was created."
+              }
+            },
+            "required": [
+              "created"
+            ]
+          }
+        ]
       }
     },
     "parameters": {}
@@ -25877,6 +26113,290 @@
           },
           "422": {
             "description": "Validation error naming the field: the same position, a start step of another position, or a message over 1000 characters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/merchant-booking-link-list": {
+      "get": {
+        "tags": [
+          "Booking links"
+        ],
+        "summary": "List the company's booking links",
+        "description": "Booking links are recruiters' public pages where candidates book a call in the recruiter's free time (/book/<owner>/<call> on the candidate portal). Whoever books becomes an applicant of the link's position and the call an ordinary meeting; the link's position is not listed with the jobs. Every staff role may read. Read only.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Optional merchant to scope to. Admins and sub-merchant operators only; other callers always use their token's merchant.",
+              "example": "28106cba-1c27-4e53-b149-32113e5e8e31"
+            },
+            "required": false,
+            "name": "merchant_id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Only the links of this staff member (whose free time they offer)."
+            },
+            "required": false,
+            "name": "owner_profile_id",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The booking links.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingLinkList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not company staff, or another company.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error; the message (and name, when given) says which field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/merchant-booking-link-get": {
+      "get": {
+        "tags": [
+          "Booking links"
+        ],
+        "summary": "Get one of the company's booking links",
+        "description": "One booking link by id: its address, owner, who may book, the call's length and place, and how many people booked. Every staff role may read. Read only.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Optional merchant to scope to. Admins and sub-merchant operators only; other callers always use their token's merchant.",
+              "example": "28106cba-1c27-4e53-b149-32113e5e8e31"
+            },
+            "required": false,
+            "name": "merchant_id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The booking link (an id from merchant-booking-link-list)."
+            },
+            "required": true,
+            "name": "booking_link_id",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The booking link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not company staff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No booking link with this id in this company (deleted, or another company's).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error; the message (and name, when given) says which field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/merchant-booking-link-save": {
+      "post": {
+        "tags": [
+          "Booking links"
+        ],
+        "summary": "Create or change a booking link",
+        "description": "Creates a booking link (its position and meeting step with the usual meeting defaults: from the owner's working hours, 12 hours notice, 21 days ahead) or changes one; fields left out keep their value. Pausing a link stops new bookings; calls already booked stay. The full meeting settings (interviewers, notice, horizon, e-mails) are the link's meeting step (meeting_step_id) in position-step-update. Staff who may write (not read-only accounts). The company switch booking_links must be on. Sends nothing to candidates.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingLinkSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The link after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingLinkSaveResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A read-only account, not company staff, or the company switch booking_links is off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No booking link with this id in this company.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The address is taken by another link of the owner (name slug).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field that does not fit: no name on a new link, a changed owner, a bad address or setting (name says which).",
             "content": {
               "application/json": {
                 "schema": {

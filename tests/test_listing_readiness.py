@@ -67,6 +67,8 @@ EXPECTED_READ_ONLY = {
     "list_users",
     "list_knowledge_base_stores",
     "get_reason",
+    "list_booking_links",
+    "get_booking_link",
     "get_component_style_guide",
     "generate_component_styles",
     "search_documentation",
