@@ -113,6 +113,29 @@ def build_register_body(
     return body
 
 
+#: SQL 404: a row whose e-mail or phone belongs to a confidential candidate the caller cannot open.
+CONFIDENTIAL_RESULT = "Confidential"
+CONFIDENTIAL_NOTE = (
+    " 'Confidential' means this person already exists as a confidential candidate you cannot open: nothing "
+    "was created or sent. Tell the user who handles them (handled_by) and nothing more; there is nothing "
+    "else to look up about them."
+)
+
+
+def _confidential_fields(row: dict[str, Any]) -> dict[str, Any]:
+    """handled_by of a Confidential row, as [{type, name}] only; nothing for any other row."""
+    if row.get("result") != CONFIDENTIAL_RESULT:
+        return {}
+    handled = row.get("handled_by")
+    return {
+        "handled_by": [
+            {"type": h.get("type"), "name": h.get("name")}
+            for h in (handled if isinstance(handled, list) else [])
+            if isinstance(h, dict) and h.get("type") in ("person", "group") and isinstance(h.get("name"), str)
+        ]
+    }
+
+
 def summarize_links(rows: Any) -> dict[str, Any]:
     """Per-candidate link plus counts, saying plainly that nothing was e-mailed."""
     results = []
@@ -125,17 +148,20 @@ def summarize_links(rows: Any) -> dict[str, Any]:
                 "result": r.get("result") or "Error: no result",
                 "profile_interview_id": r.get("profile_interview_id"),
                 "interview_url": r.get("interview_url"),
+                **_confidential_fields(r),
             }
         )
     registered = [r for r in results if r["result"] == "ok"]
+    confidential = [r for r in results if r["result"] == CONFIDENTIAL_RESULT]
     return {
         "email_sent": False,
         "registered": len(registered),
-        "failed": len(results) - len(registered),
+        "confidential": len(confidential),
+        "failed": len(results) - len(registered) - len(confidential),
         "results": results,
         "note": (
             "No e-mail was sent. Give each interview_url to its candidate yourself; "
-            "do not tell the user an invitation went out."
+            "do not tell the user an invitation went out." + (CONFIDENTIAL_NOTE if confidential else "")
         ),
     }
 
@@ -151,19 +177,23 @@ def summarize_results(rows: Any) -> dict[str, Any]:
                 "email": r.get("email"),
                 "result": r.get("result") or "Error: no result",
                 "profile_interview_id": r.get("profile_interview_id"),
+                **_confidential_fields(r),
             }
         )
     invited = [r for r in results if r["result"] == "Invited"]
     failed = [r for r in results if str(r["result"]).startswith("Error")]
+    confidential = [r for r in results if r["result"] == CONFIDENTIAL_RESULT]
     return {
         "email_sent": True,
         "invited": len(invited),
         "failed": len(failed),
-        "other": len(results) - len(invited) - len(failed),
+        "confidential": len(confidential),
+        "other": len(results) - len(invited) - len(failed) - len(confidential),
         "results": results,
         "note": (
             "'Invited' means the invitation e-mail was queued. Report any other result "
             "to the user as it is; do not say an e-mail was sent for those rows."
+            + (CONFIDENTIAL_NOTE if confidential else "")
         ),
     }
 
