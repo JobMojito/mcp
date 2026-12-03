@@ -14340,7 +14340,7 @@
           },
           "contact_requests_open": {
             "type": "number",
-            "description": "Open contact requests from candidates (candidate_contact_request with status open).",
+            "description": "Open contact requests from candidates (contact requests in profile_interview_message with status open).",
             "example": 1
           },
           "interviews_ongoing": {
