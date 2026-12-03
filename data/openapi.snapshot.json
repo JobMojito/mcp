@@ -3118,7 +3118,7 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "description": "Membership id (position_team.id)."
+                  "description": "Membership id (access_grant.id)."
                 },
                 "role": {
                   "type": "string",
