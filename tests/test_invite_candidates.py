@@ -244,3 +244,41 @@ async def test_an_unreachable_api_is_a_tool_error_in_both_modes(monkeypatch, sen
         await server.mcp.call_tool(
             "invite_candidates", {"interview_id": INTERVIEW, "candidates": [{"email": "a@b.co"}], "send_email": send_email}
         )
+
+
+# ---- SQL 404: a confidential candidate the caller cannot open --------------------------------------------------
+
+HANDLERS = [{"type": "person", "name": "Vic Viewer"}, {"type": "group", "name": "Talent Team"}]
+
+
+def test_confidential_rows_name_who_handles_them_and_nothing_else():
+    from invitations import CONFIDENTIAL_NOTE, summarize_results
+
+    out = summarize_results([
+        {"email": "c@d.co", "result": "Confidential", "reason": "confidential",
+         "handled_by": [*HANDLERS, {"type": "person", "name": "X", "email": "leak@x.co"}, {"type": "robot", "name": "R"}, "junk", {"type": "group"}]},
+        {"email": "a@b.co", "result": "Invited", "profile_interview_id": "p1", "handled_by": HANDLERS},
+        {"email": "e@f.co", "result": "Confidential", "handled_by": None},
+    ])
+    assert (out["invited"], out["failed"], out["confidential"], out["other"]) == (1, 0, 2, 0)
+    assert out["results"][0] == {"email": "c@d.co", "result": "Confidential", "profile_interview_id": None,
+                                 "handled_by": [*HANDLERS, {"type": "person", "name": "X"}]}
+    # handled_by only on a Confidential row
+    assert "handled_by" not in out["results"][1]
+    assert out["results"][2]["handled_by"] == []
+    assert out["note"].endswith(CONFIDENTIAL_NOTE)
+    assert CONFIDENTIAL_NOTE not in summarize_results([{"email": "a@b.co", "result": "Invited"}])["note"]
+
+
+def test_confidential_rows_in_the_link_summary():
+    from invitations import CONFIDENTIAL_NOTE, summarize_links
+
+    out = summarize_links([
+        {"email": "c@d.co", "result": "Confidential", "reason": "confidential", "handled_by": HANDLERS},
+        {"email": "a@b.co", "result": "ok", "profile_interview_id": "p1", "interview_url": "https://x/i?t=1"},
+    ])
+    assert (out["registered"], out["confidential"], out["failed"]) == (1, 1, 0)
+    assert out["results"][0] == {"email": "c@d.co", "result": "Confidential", "profile_interview_id": None,
+                                 "interview_url": None, "handled_by": HANDLERS}
+    assert out["note"].endswith(CONFIDENTIAL_NOTE)
+    assert CONFIDENTIAL_NOTE not in summarize_links([])["note"]
