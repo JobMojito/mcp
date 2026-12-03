@@ -11249,7 +11249,7 @@
         "properties": {
           "merge_record_id": {
             "type": "string",
-            "description": "Id of the merge record (profile_interview_merge.id)."
+            "description": "Id of the merge (profile_interview_duplicate.merge_id of the merged pair)."
           },
           "keep_id": {
             "type": "string",
@@ -21584,7 +21584,7 @@
                   "duplicate_id": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "Duplicate pair id (profile_interview_duplicate.id) this merge resolves; found from the pair when left out."
+                    "description": "Duplicate pair id (profile_interview_duplicate.id) of the two candidates. Not needed: the merge always resolves the pair of keep_id and merge_id, made when there is none."
                   }
                 },
                 "required": [
