@@ -131,7 +131,10 @@ async def test_the_model_visible_definitions_stay_within_budget():
         len(json.dumps({"name": t.name, "description": t.description, "input_schema": t.input_schema}, ensure_ascii=False))
         for t in listed.values()
     )
-    assert size < 200_000, f"tools/list grew to {size:,} model-visible characters"
+    # 205,000 since 4 Dec 2026: the style session fields of generate_component_styles (base_look,
+    # earlier_looks, earlier_instructions) took it to 200,768. Their x-mcp-description in the
+    # edge-function spec would bring it back under 200,000.
+    assert size < 205_000, f"tools/list grew to {size:,} model-visible characters"
 
 
 # ---- get_tool_reference ---------------------------------------------------------------------

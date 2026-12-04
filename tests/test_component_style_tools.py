@@ -34,6 +34,7 @@ GUIDE = {
             "type": "hero",
             "summary": "The page opener.",
             "root": ".jm-site .jm-block--hero",
+            "structure": "section: a column\n  h1",
             "parts": [{"selector": "h1", "what": "the title"}],
             "variants": [],
             "styles": [
@@ -117,7 +118,10 @@ async def test_inputs_match_the_api():
 async def test_generate_takes_the_block_and_says_nothing_is_stored():
     tools = await _tools()
     generate = tools["generate_component_styles"]
-    assert set(generate.parameters["properties"]) == {"merchant_id", "portal", "brand_id", "block_type", "block", "instruction", "count"}
+    assert set(generate.parameters["properties"]) == {
+        "merchant_id", "portal", "brand_id", "block_type", "block", "instruction", "count",
+        "base_look", "earlier_looks", "earlier_instructions",
+    }
     assert set(generate.parameters["required"]) == {"portal", "block_type"}
     assert "Nothing is stored" in generate.description
     assert "save_component_style" in generate.description
