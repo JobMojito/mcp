@@ -195,27 +195,27 @@
           "is_conditional": {
             "type": "boolean",
             "nullable": true,
-            "description": "A yes/no question that decides which follow-ups are asked (view 'with listening conditional'). Its follow-ups point at it with conditional_question_main_id."
+            "description": "A yes/no question that decides which follow-ups are asked (view 'with listening conditional'). Its follow-ups point at it with conditional_question_main_id. The five type flags (is_conditional, is_without_scoring, is_candidate_asking_recruiter, is_expert, is_multiple_choice) are exclusive: set at most one to true, or the list is refused (422)."
           },
           "is_without_scoring": {
             "type": "boolean",
             "nullable": true,
-            "description": "Question is asked but not scored (view 'without scoring')."
+            "description": "Question is asked but not scored (view 'without scoring'). Exclusive with the other type flags."
           },
           "is_candidate_asking_recruiter": {
             "type": "boolean",
             "nullable": true,
-            "description": "Candidate-asks-recruiter prompt (view 'candidate asking recruiter')."
+            "description": "The candidate asks their own questions here and the avatar answers (view 'candidate asking recruiter'); not scored, so do not also set is_without_scoring. Exclusive with the other type flags."
           },
           "is_expert": {
             "type": "boolean",
             "nullable": true,
-            "description": "Expert listening question (view 'with listening expert')."
+            "description": "Expert listening question (view 'with listening expert'). Exclusive with the other type flags."
           },
           "is_multiple_choice": {
             "type": "boolean",
             "nullable": true,
-            "description": "Multiple-choice question (view 'multiple choice')."
+            "description": "Multiple-choice question (view 'multiple choice'). Exclusive with the other type flags."
           },
           "question_alternatives": {
             "type": "array",
@@ -228,7 +228,7 @@
           "conditional_question_main_id": {
             "type": "string",
             "nullable": true,
-            "description": "For a follow-up question, the id (the \"id\" field above) of the yes/no question (is_conditional) in this same array that decides whether it is asked. The yes/no question must appear earlier in the array. Use conditional_question_answer to choose the answer that shows it."
+            "description": "For a follow-up question, the id (the \"id\" field above) of the yes/no question (is_conditional) in this same array that decides whether it is asked. The yes/no question must appear earlier in the array. Use conditional_question_answer to choose the answer that shows it. Pointing at a question that is not a yes/no question is refused (422); null makes the follow-up an ordinary question."
           },
           "conditional_question_answer": {
             "type": "boolean",
@@ -373,9 +373,10 @@
             "enum": [
               "interview",
               "coaching",
-              "assessment"
+              "assessment",
+              "public_avatar"
             ],
-            "description": "Product type of the interview. Options — `interview`: Standard candidate interview for a role — answers are AI-scored as input for the reviewer's decision. | `coaching`: Practice/coaching session — candidate-facing feedback to help them improve; not a hiring evaluation. Only available on the coaching portal, NOT the interview portal. | `assessment`: Skills/knowledge assessment — evaluates competencies and is scored like an interview.",
+            "description": "Product type of the interview. Options — `interview`: Standard candidate interview for a role — answers are AI-scored as input for the reviewer's decision. | `coaching`: Practice/coaching session — candidate-facing feedback to help them improve; not a hiring evaluation. Only available on the coaching portal, NOT the interview portal. | `assessment`: Skills/knowledge assessment — evaluates competencies and is scored like an interview. | `public_avatar`: Public avatar — an avatar on a stand or web page (e.g. a conference) that anyone with its link talks to, with no invitation or registration, at https://<interview portal domain>/public-avatar/<id>; the result is submitted when the session ends and billed to the company's interview credits. Only for a company with public avatars switched on (else 422), and only with a live or pre-recorded avatar template (interactive_heygen, interactive_spatius, offline_heygen), never voice-only.",
             "example": "interview"
           },
           "visibility": {
@@ -615,6 +616,19 @@
               "name": "undisclosed"
             }
           },
+          "department_fit": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Public avatars only: name the one or two departments each visitor fits best (ai_analysis_other.department_fit on the result), from the departments text. The avatar never asks the visitor to choose a department. Needs departments. Defaults to off. Stored in creation_parameters.department_fit.",
+            "example": true
+          },
+          "departments": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 8000,
+            "description": "Public avatars only: the company's departments for department_fit, as plain text: each department's name, what it does and what it looks for in people (at most 8000 characters). The avatar uses it in the conversation, so write nothing visitors must not hear. null or blank clears it. Needed when department_fit is true. Stored in creation_parameters.departments.",
+            "example": "Risk: credit and market risk models; looks for statistics, Python, careful thinking.\nIT: builds the banking apps; looks for programming and teamwork."
+          },
           "tags": {
             "type": "array",
             "nullable": true,
@@ -688,7 +702,13 @@
           "instructional_video_custom_text": {
             "type": "string",
             "nullable": true,
-            "description": "Custom narration text for the instructional video."
+            "description": "The script the avatar reads in the welcome video (instructional_video). Omitted: a default text in the interview language, which describes a job interview; a public_avatar must give its own."
+          },
+          "instructional_video_template_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "The avatar template the welcome video (instructional_video) is recorded with: a HeyGen avatar, interactive_heygen or offline_heygen (list_avatars). Omitted: the interview's own template when it is one of those."
           },
           "is_embedded": {
             "type": "boolean",
@@ -711,7 +731,7 @@
           "instructional_video": {
             "type": "boolean",
             "nullable": true,
-            "description": "Show an instructional video before approval. Defaults to false.",
+            "description": "The welcome video: a pre-recorded avatar video reading instructional_video_custom_text (or a default text) on the start screen, rendered when the interview is published. Recorded with instructional_video_template_id, else with the interview's own template when that is a HeyGen avatar (interactive_heygen, offline_heygen); otherwise refused (422). Required, with instructional_video_custom_text, for type public_avatar, which does not start without it. Defaults to false.",
             "example": true
           },
           "required_pronunciation": {
@@ -1036,9 +1056,10 @@
             "enum": [
               "interview",
               "coaching",
-              "assessment"
+              "assessment",
+              "public_avatar"
             ],
-            "description": "Product type of the interview. Options — `interview`: Standard candidate interview for a role — answers are AI-scored as input for the reviewer's decision. | `coaching`: Practice/coaching session — candidate-facing feedback to help them improve; not a hiring evaluation. Only available on the coaching portal, NOT the interview portal. | `assessment`: Skills/knowledge assessment — evaluates competencies and is scored like an interview.",
+            "description": "Product type of the interview. Options — `interview`: Standard candidate interview for a role — answers are AI-scored as input for the reviewer's decision. | `coaching`: Practice/coaching session — candidate-facing feedback to help them improve; not a hiring evaluation. Only available on the coaching portal, NOT the interview portal. | `assessment`: Skills/knowledge assessment — evaluates competencies and is scored like an interview. | `public_avatar`: Public avatar — an avatar on a stand or web page (e.g. a conference) that anyone with its link talks to, with no invitation or registration, at https://<interview portal domain>/public-avatar/<id>; the result is submitted when the session ends and billed to the company's interview credits. Only for a company with public avatars switched on (else 422), and only with a live or pre-recorded avatar template (interactive_heygen, interactive_spatius, offline_heygen), never voice-only.",
             "example": "interview"
           },
           "visibility": {
@@ -1449,12 +1470,18 @@
           "instructional_video": {
             "type": "boolean",
             "nullable": true,
-            "description": "Enable an instructional video before approval."
+            "description": "The welcome video: a pre-recorded avatar video reading instructional_video_custom_text (or a default text) on the start screen, rendered when the interview is published. Recorded with instructional_video_template_id, else with the interview's own template when that is a HeyGen avatar (interactive_heygen, offline_heygen); otherwise refused (422). Required, with instructional_video_custom_text, for type public_avatar, which does not start without it. Defaults to false."
           },
           "instructional_video_custom_text": {
             "type": "string",
             "nullable": true,
-            "description": "Custom text for the instructional video."
+            "description": "The script the avatar reads in the welcome video (instructional_video). Omitted: a default text in the interview language, which describes a job interview; a public_avatar must give its own."
+          },
+          "instructional_video_template_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "The avatar template the welcome video (instructional_video) is recorded with: a HeyGen avatar, interactive_heygen or offline_heygen (list_avatars). Omitted: the interview's own template when it is one of those."
           },
           "disable_deduplication": {
             "type": "boolean",
@@ -3559,7 +3586,7 @@
           },
           "creation_parameters": {
             "nullable": true,
-            "description": "The creation parameters recorded at build time (interview_type, interview_tone, interview_length, additional_context, include_rapport_question, include_closing_prompt, knowledge_base_store_id, seniority_level, hiring_for_company)."
+            "description": "The creation parameters recorded at build time (interview_type, interview_tone, interview_length, additional_context, include_rapport_question, include_closing_prompt, knowledge_base_store_id, seniority_level, hiring_for_company, department_fit, departments)."
           },
           "interview_department": {
             "type": "string",
@@ -3600,7 +3627,14 @@
           "slug": {
             "type": "string",
             "nullable": true,
-            "description": "URL slug of the public listing, when one was generated."
+            "description": "The readable address of the public page (/position/<slug>), when one is set. Null: the page is addressed by its id.",
+            "example": "senior-java-developer"
+          },
+          "public_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "The public page on the company's interview portal: /position/<slug> when the definition has a slug, else /position/<id>; for a public avatar its /public-avatar/<id> page, where visitors talk to it without an invitation. Null for a coaching session and when the company has no interview portal domain. Listed or not is decided by status and visibility; the address is given either way.",
+            "example": "https://careers.example.com/position/senior-java-developer"
           },
           "tags": {
             "type": "array",
@@ -3773,6 +3807,7 @@
           "candidate_notification_channel",
           "recruiter_profile_id",
           "slug",
+          "public_url",
           "tags",
           "coach_plan",
           "interview_conversation_speed",
@@ -3891,6 +3926,38 @@
                 "description": "The hiring team after the change. Absent when `team` was not sent."
               }
             ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "gate_text_changed_followups_unchanged"
+                  ],
+                  "description": "`gate_text_changed_followups_unchanged`: the text of a yes/no question (is_conditional) changed while its follow-ups were sent unchanged, so they may still ask about the old question. Review them, or detach them (conditional_question_main_id: null)."
+                },
+                "question_id": {
+                  "type": "string",
+                  "description": "The yes/no question, by its id after the update."
+                },
+                "followup_question_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Its follow-ups that were sent unchanged, by their ids after the update."
+                }
+              },
+              "required": [
+                "code",
+                "question_id",
+                "followup_question_ids"
+              ]
+            },
+            "description": "Things the update did that the caller may not have meant. The update was applied. Absent when there is nothing to warn about."
           }
         },
         "required": [
@@ -4152,7 +4219,8 @@
             "enum": [
               "interview",
               "coaching",
-              "assessment"
+              "assessment",
+              "public_avatar"
             ],
             "description": "Product type of the interview. Changing it also re-derives `type_credit` (null for interview/assessment, otherwise interview_coach_manager) unless you send `type_credit` explicitly. Single-stage interviews only.",
             "example": "interview"
@@ -4510,6 +4578,19 @@
             "example": {
               "name": "undisclosed"
             }
+          },
+          "department_fit": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Public avatars only: name the one or two departments each visitor fits best (ai_analysis_other.department_fit on the result), from the departments text. The avatar never asks the visitor to choose a department. Needs departments. Omit to keep the current setting; null turns it off. Stored in creation_parameters.department_fit.",
+            "example": true
+          },
+          "departments": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 8000,
+            "description": "Public avatars only: the company's departments for department_fit, as plain text: each department's name, what it does and what it looks for in people (at most 8000 characters). The avatar uses it in the conversation, so write nothing visitors must not hear. null or blank clears it. Omit to keep the current text. Stored in creation_parameters.departments.",
+            "example": "Risk: credit and market risk models; looks for statistics, Python, careful thinking.\nIT: builds the banking apps; looks for programming and teamwork."
           }
         },
         "required": [
@@ -4732,7 +4813,7 @@
       },
       "JobInterviewTokenResponse": {
         "type": "string",
-        "description": "The signed interview URL.",
+        "description": "The signed interview URL: /interview/interactive/<id> for a live avatar or voice agent, /interview/take/<id> for any other interview, /public-avatar/<id> for a public avatar, /interview/apply-start/<id> for a position.",
         "example": "https://interviews.example.com/interview/take/<id>/?interview_token=<jwt>&view_hm=true"
       },
       "JobInterviewTokenRequest": {
@@ -4826,7 +4907,7 @@
             },
             "interview_url": {
               "type": "string",
-              "description": "One-time interview URL containing the minted interview_token. Present only on success."
+              "description": "One-time interview URL containing the minted interview_token. Present only on success. A public avatar's URL opens its own page (/public-avatar/<id>); with is_test it also opens a draft avatar."
             }
           },
           "additionalProperties": {
@@ -5159,6 +5240,18 @@
                   "type": "string",
                   "nullable": true,
                   "description": "Owning recruiter (profile.id)."
+                },
+                "slug": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "The readable address of the public page (/position/<slug>), when one is set. Null: the page is addressed by its id.",
+                  "example": "senior-java-developer"
+                },
+                "public_url": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "The public page on the company's interview portal: /position/<slug> when the definition has a slug, else /position/<id>; for a public avatar its /public-avatar/<id> page, where visitors talk to it without an invitation. Null for a coaching session and when the company has no interview portal domain. Listed or not is decided by status and visibility; the address is given either way.",
+                  "example": "https://careers.example.com/position/senior-java-developer"
                 },
                 "step_count": {
                   "type": "number",
@@ -7301,7 +7394,7 @@
           },
           "ai_analysis_other": {
             "nullable": true,
-            "description": "Session-level AI analyses keyed by analysis name (jsonb). `strengths_concerns`: { strengths: string[], concerns: string[] } (0-4 items each, recruiter-facing; called `hiring_reasons` with `reasons_to_hire` / `reasons_not_to_hire` inside before 2026-09-15, and rows written before then may still carry that shape). `takeaways`: { what_went_well: string[], next_steps: { text, priority: impact | quick | longterm, guidance: { kind: say | structure | length | exercise | perspective, text }, proof? }[], fixed?: string[] } (coaching / persona sessions, learner-facing; `proof` entries are { kind: quote | ai_summary | transcript_ref | document, text, ref?: { result_question_id } }; `fixed` lists the steps from the previous attempt that the learner did this time). `multi_department`: the multi-department-selection analysis. `score_rationale`: the rubric bracket of the session score and evidenced counts. `key_statement`: { quote, result_question_id }, the one verbatim quotation a recruiter would remember the candidate by (interview / persona_interview, absent when nothing distinctive was said). Further keys may be added."
+            "description": "Session-level AI analyses keyed by analysis name (jsonb). `strengths_concerns`: { strengths: string[], concerns: string[] } (0-4 items each, recruiter-facing; called `hiring_reasons` with `reasons_to_hire` / `reasons_not_to_hire` inside before 2026-09-15, and rows written before then may still carry that shape). `takeaways`: { what_went_well: string[], next_steps: { text, priority: impact | quick | longterm, guidance: { kind: say | structure | length | exercise | perspective, text }, proof? }[], fixed?: string[] } (coaching / persona sessions, learner-facing; `proof` entries are { kind: quote | ai_summary | transcript_ref | document, text, ref?: { result_question_id } }; `fixed` lists the steps from the previous attempt that the learner did this time). `multi_department`: the multi-department-selection analysis. `score_rationale`: the rubric bracket of the session score and evidenced counts. `key_statement`: { quote, result_question_id }, the one verbatim quotation a recruiter would remember the candidate by (interview / persona_interview, absent when nothing distinctive was said). `department_fit`: { stated_preference: string | null, preference_fit: High | Medium | Low | null, best_fit_departments: { department, fit_rating: High | Medium, reasoning }[] (0-2, best first), summary } (public_avatar with department_fit on), the departments the visitor fits best, from the departments text of the public avatar; `preference_fit` rates `stated_preference` and both are null when the visitor named no department; decision support only. Further keys may be added."
           },
           "ai_analysis_recruiter_why_hire": {
             "nullable": true,
@@ -9838,7 +9931,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Note id (interview_result_comments.id or interview_result_pre_screening_comments.id)."
+            "description": "Note id (interview_result_comments.id)."
           },
           "target": {
             "type": "string",
@@ -11001,6 +11094,25 @@
             },
             "description": "The company's note types, in its order (the note_types feature)."
           },
+          "reporting_stages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ]
+            },
+            "description": "The company's reporting stages, in its order, for the reporting_stage rule (the stage_categories feature)."
+          },
           "list_filters": {
             "type": "object",
             "properties": {
@@ -11691,6 +11803,110 @@
         "required": [
           "data"
         ]
+      },
+      "ApplicationMoveResult": {
+        "type": "object",
+        "properties": {
+          "application_id": {
+            "type": "string",
+            "description": "The new application, for the target position."
+          },
+          "moved_from_application_id": {
+            "type": "string",
+            "description": "The application that was moved."
+          },
+          "start_step_id": {
+            "type": "string",
+            "description": "The new application's current step (position_result_step.id)."
+          },
+          "start_step_type": {
+            "type": "string",
+            "description": "Its type: pre-screening, interview, meeting, external_assessment or certo_verification."
+          },
+          "skipped_steps": {
+            "type": "integer",
+            "description": "How many steps before it were recorded as skipped."
+          },
+          "pre_screening": {
+            "type": "string",
+            "enum": [
+              "rescored",
+              "skipped",
+              "none",
+              "start"
+            ],
+            "description": "rescored: the CV is being scored against the target; skipped: the target's pre-screening was skipped without a score (asked, no CV, or a form); none: the target has no pre-screening before the start; start: the candidate starts at the target's pre-screening."
+          },
+          "previous_application_closed": {
+            "type": "boolean",
+            "description": "true when the moved application was closed by this call."
+          },
+          "candidate_notified": {
+            "type": "boolean",
+            "description": "true when the e-mail to the candidate was queued."
+          }
+        },
+        "required": [
+          "application_id",
+          "moved_from_application_id",
+          "start_step_id",
+          "start_step_type",
+          "skipped_steps",
+          "pre_screening",
+          "previous_application_closed",
+          "candidate_notified"
+        ]
+      },
+      "ApplicationMoveRequest": {
+        "type": "object",
+        "properties": {
+          "application_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The application to move (position_result.id: list_candidates / get_candidate applications, or list_interview_results)."
+          },
+          "target_position_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The position of the same company to move the application to (list_interviews with kind positions)."
+          },
+          "start_step_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "The step of the target position to start at (position_def_step.id, from get_interview_definition with include=process). Left out or null: the first step after the pre-screening (the first step when the process has no pre-screening, the pre-screening when it is the only step). The steps before it are recorded as skipped (\"Moved from <position>\"); the candidate gets no e-mail for them."
+          },
+          "pre_screening": {
+            "type": "string",
+            "enum": [
+              "rescore",
+              "skip"
+            ],
+            "default": "rescore",
+            "description": "When the target's pre-screening is one of the skipped steps: rescore copies the candidate's CV from this application into it and scores it against the target (the step stays skipped; one pre-screening credit), skip records it as skipped only. A form-only pre-screening is never re-scored."
+          },
+          "close_application": {
+            "type": "boolean",
+            "default": true,
+            "description": "true: the application is closed as not selected for its position (no rejection e-mail; open steps end, booked meetings and human interview requests are cancelled). false: it stays open next to the new one. An application already closed is only linked."
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000,
+            "description": "A message to the candidate, shown in the e-mail. Optional."
+          },
+          "notify_candidate": {
+            "type": "boolean",
+            "default": true,
+            "description": "true: the candidate gets the e-mail \"Your application has moved\" (the company's candidate message settings apply), and the cancellation of a booked meeting."
+          }
+        },
+        "required": [
+          "application_id",
+          "target_position_id"
+        ],
+        "additionalProperties": false
       },
       "SegmentManageResult": {
         "type": "object",
@@ -12658,6 +12874,238 @@
         "required": [
           "type"
         ]
+      },
+      "BookingLink": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Booking link id: booking_link_id of merchant-booking-link-get and -save."
+          },
+          "name": {
+            "type": "string",
+            "description": "The call's name, shown to candidates on the page and in the e-mails."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused"
+            ],
+            "description": "active: the page takes bookings. paused: the page says it is not taking bookings right now."
+          },
+          "accepting": {
+            "type": "boolean",
+            "description": "True when the page takes bookings now: active, the company switch on and the owner still on the staff."
+          },
+          "url": {
+            "type": "string",
+            "description": "The page on the company's candidate portal. Left out when the company has no portal domain."
+          },
+          "path": {
+            "type": "string",
+            "description": "The page's path: /book/<owner_slug>/<slug>."
+          },
+          "owner_slug": {
+            "type": "string",
+            "description": "The owner's part of the address, the same on every link of the owner."
+          },
+          "slug": {
+            "type": "string",
+            "description": "The call's part of the address."
+          },
+          "owner_profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Whose free time the page offers (a staff profile)."
+          },
+          "owner_name": {
+            "type": "string",
+            "description": "The owner's name."
+          },
+          "who_can_book": {
+            "type": "string",
+            "enum": [
+              "anyone",
+              "signed_in"
+            ],
+            "description": "anyone: a name and an e-mail are enough (an e-mail the company knows confirms with an e-mailed code first). signed_in: candidates sign in first."
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "description": "Length of the call in minutes."
+          },
+          "conference_provider": {
+            "type": "string",
+            "enum": [
+              "meet",
+              "teams",
+              "zoom",
+              "fixed",
+              "in_person"
+            ],
+            "description": "Where the call happens: meet, teams or zoom (a link generated per booking), fixed (one link for every call) or in_person."
+          },
+          "location": {
+            "type": "string",
+            "description": "The place of an in-person call."
+          },
+          "instructions": {
+            "type": "string",
+            "description": "Shown on the page and in the confirmation."
+          },
+          "position_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The position behind the link. Its applications are the people who booked (job-interview-get, the position's results); it is not listed with the jobs."
+          },
+          "meeting_step_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The link's meeting step: its full settings (interviewers, notice, horizon, e-mails) with position-step-update."
+          },
+          "applicants": {
+            "type": "integer",
+            "description": "People who booked through the link (its applications)."
+          },
+          "upcoming": {
+            "type": "integer",
+            "description": "Calls booked and still to come."
+          },
+          "created_at": {
+            "type": "string",
+            "description": "When the link was created (ISO 8601)."
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "When the link last changed (ISO 8601)."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "accepting",
+          "path",
+          "owner_slug",
+          "slug",
+          "owner_profile_id",
+          "who_can_book",
+          "duration_minutes",
+          "position_id",
+          "applicants",
+          "upcoming",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "BookingLinkList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingLink"
+            },
+            "description": "Active links first, then paused ones, each by name. Deleted links are not listed."
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "BookingLinkSaveResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookingLink"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "created": {
+                "type": "boolean",
+                "description": "True when a new link was created."
+              }
+            },
+            "required": [
+              "created"
+            ]
+          }
+        ]
+      },
+      "BookingLinkSave": {
+        "type": "object",
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Optional company to act on. Admins and sub-merchant operators only; other callers always use their token's company."
+          },
+          "booking_link_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The link to change (from merchant-booking-link-list). Left out: a new link is created."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "The call's name, 1 to 120 characters, e.g. \"Intro call\". Required for a new link."
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "The call's part of the address: a-z, 0-9 and single hyphens. Left out on a new link: made from the name."
+          },
+          "owner_profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "New links only: the staff member whose free time the page offers. Left out: the caller. It cannot change later."
+          },
+          "who_can_book": {
+            "type": "string",
+            "enum": [
+              "anyone",
+              "signed_in"
+            ],
+            "description": "anyone (default on a new link): a name and an e-mail are enough. signed_in: candidates sign in first."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused"
+            ],
+            "description": "active (default on a new link) or paused (the page says it is not taking bookings)."
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 1440,
+            "description": "Length of the call, 5 to 1440 minutes (default 30 on a new link)."
+          },
+          "conference_provider": {
+            "type": "string",
+            "enum": [
+              "meet",
+              "teams",
+              "zoom",
+              "fixed",
+              "in_person"
+            ],
+            "description": "meet (default on a new link), teams or zoom: a link generated per booking; fixed: one link for every call; in_person: give a location."
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "The place of an in-person call. An empty string clears it."
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Shown on the page and in the confirmation. An empty string clears it."
+          }
+        }
       },
       "KnowledgeBaseDocumentUploadResponse": {
         "type": "object",
@@ -15243,6 +15691,10 @@
                   "description": "The wrapper of every block of this type.",
                   "example": ".jm-site .jm-block--hero"
                 },
+                "structure": {
+                  "type": "string",
+                  "description": "The block's HTML inside its wrapper as an indented outline: two spaces per level of nesting, the element and then how it is laid out. A line ending in \":\" starts another layout of the block or one of its parts."
+                },
                 "parts": {
                   "type": "array",
                   "items": {
@@ -15388,6 +15840,7 @@
                 "type",
                 "summary",
                 "root",
+                "structure",
                 "parts",
                 "variants",
                 "styles"
@@ -15709,6 +16162,64 @@
             "maxLength": 500,
             "description": "What the person wants, in their words.",
             "example": "Darker, with more space around the title"
+          },
+          "earlier_instructions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxItems": 8,
+            "description": "A later round of the same session: what the person asked before, oldest first. Each still holds unless a later one or `instruction` says otherwise. The endpoint keeps nothing between calls, so send them every time.",
+            "example": [
+              "Darker"
+            ]
+          },
+          "earlier_looks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              },
+              "required": [
+                "name"
+              ]
+            },
+            "maxItems": 16,
+            "description": "Looks this session has already shown (their `name` and `description` from earlier answers). New looks differ from them and take other names."
+          },
+          "base_look": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "css": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50000
+              }
+            },
+            "required": [
+              "name",
+              "css"
+            ],
+            "description": "A look to build on: its `name`, `description` and `css` as an earlier answer gave them. The new looks are variations of it, changed by `instruction`, instead of new directions."
           },
           "count": {
             "type": "integer",
@@ -16490,342 +17001,6 @@
         "required": [
           "description"
         ]
-      },
-      "ApplicationMoveRequest": {
-        "type": "object",
-        "properties": {
-          "application_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "The application to move (position_result.id: list_candidates / get_candidate applications, or list_interview_results)."
-          },
-          "target_position_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "The position of the same company to move the application to (list_interviews with kind positions)."
-          },
-          "start_step_id": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid",
-            "description": "The step of the target position to start at (position_def_step.id, from get_interview_definition with include=process). Left out or null: the first step after the pre-screening (the first step when the process has no pre-screening, the pre-screening when it is the only step). The steps before it are recorded as skipped (\"Moved from <position>\"); the candidate gets no e-mail for them."
-          },
-          "pre_screening": {
-            "type": "string",
-            "enum": [
-              "rescore",
-              "skip"
-            ],
-            "default": "rescore",
-            "description": "When the target's pre-screening is one of the skipped steps: rescore copies the candidate's CV from this application into it and scores it against the target (the step stays skipped; one pre-screening credit), skip records it as skipped only. A form-only pre-screening is never re-scored."
-          },
-          "close_application": {
-            "type": "boolean",
-            "default": true,
-            "description": "true: the application is closed as not selected for its position (no rejection e-mail; open steps end, booked meetings and human interview requests are cancelled). false: it stays open next to the new one. An application already closed is only linked."
-          },
-          "message": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 1000,
-            "description": "A message to the candidate, shown in the e-mail. Optional."
-          },
-          "notify_candidate": {
-            "type": "boolean",
-            "default": true,
-            "description": "true: the candidate gets the e-mail \"Your application has moved\" (the company's candidate message settings apply), and the cancellation of a booked meeting."
-          }
-        },
-        "required": [
-          "application_id",
-          "target_position_id"
-        ],
-        "additionalProperties": false
-      },
-      "ApplicationMoveResult": {
-        "type": "object",
-        "properties": {
-          "application_id": {
-            "type": "string",
-            "description": "The new application, for the target position."
-          },
-          "moved_from_application_id": {
-            "type": "string",
-            "description": "The application that was moved."
-          },
-          "start_step_id": {
-            "type": "string",
-            "description": "The new application's current step (position_result_step.id)."
-          },
-          "start_step_type": {
-            "type": "string",
-            "description": "Its type: pre-screening, interview, meeting, external_assessment or certo_verification."
-          },
-          "skipped_steps": {
-            "type": "integer",
-            "description": "How many steps before it were recorded as skipped."
-          },
-          "pre_screening": {
-            "type": "string",
-            "enum": [
-              "rescored",
-              "skipped",
-              "none",
-              "start"
-            ],
-            "description": "rescored: the CV is being scored against the target; skipped: the target's pre-screening was skipped without a score (asked, no CV, or a form); none: the target has no pre-screening before the start; start: the candidate starts at the target's pre-screening."
-          },
-          "previous_application_closed": {
-            "type": "boolean",
-            "description": "true when the moved application was closed by this call."
-          },
-          "candidate_notified": {
-            "type": "boolean",
-            "description": "true when the e-mail to the candidate was queued."
-          }
-        },
-        "required": [
-          "application_id",
-          "moved_from_application_id",
-          "start_step_id",
-          "start_step_type",
-          "skipped_steps",
-          "pre_screening",
-          "previous_application_closed",
-          "candidate_notified"
-        ]
-      },
-      "BookingLink": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Booking link id: booking_link_id of merchant-booking-link-get and -save."
-          },
-          "name": {
-            "type": "string",
-            "description": "The call's name, shown to candidates on the page and in the e-mails."
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "active",
-              "paused"
-            ],
-            "description": "active: the page takes bookings. paused: the page says it is not taking bookings right now."
-          },
-          "accepting": {
-            "type": "boolean",
-            "description": "True when the page takes bookings now: active, the company switch on and the owner still on the staff."
-          },
-          "url": {
-            "type": "string",
-            "description": "The page on the company's candidate portal. Left out when the company has no portal domain."
-          },
-          "path": {
-            "type": "string",
-            "description": "The page's path: /book/<owner_slug>/<slug>."
-          },
-          "owner_slug": {
-            "type": "string",
-            "description": "The owner's part of the address, the same on every link of the owner."
-          },
-          "slug": {
-            "type": "string",
-            "description": "The call's part of the address."
-          },
-          "owner_profile_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Whose free time the page offers (a staff profile)."
-          },
-          "owner_name": {
-            "type": "string",
-            "description": "The owner's name."
-          },
-          "who_can_book": {
-            "type": "string",
-            "enum": [
-              "anyone",
-              "signed_in"
-            ],
-            "description": "anyone: a name and an e-mail are enough (an e-mail the company knows confirms with an e-mailed code first). signed_in: candidates sign in first."
-          },
-          "duration_minutes": {
-            "type": "integer",
-            "description": "Length of the call in minutes."
-          },
-          "conference_provider": {
-            "type": "string",
-            "enum": [
-              "meet",
-              "teams",
-              "zoom",
-              "fixed",
-              "in_person"
-            ],
-            "description": "Where the call happens: meet, teams or zoom (a link generated per booking), fixed (one link for every call) or in_person."
-          },
-          "location": {
-            "type": "string",
-            "description": "The place of an in-person call."
-          },
-          "instructions": {
-            "type": "string",
-            "description": "Shown on the page and in the confirmation."
-          },
-          "position_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "The position behind the link. Its applications are the people who booked (job-interview-get, the position's results); it is not listed with the jobs."
-          },
-          "meeting_step_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "The link's meeting step: its full settings (interviewers, notice, horizon, e-mails) with position-step-update."
-          },
-          "applicants": {
-            "type": "integer",
-            "description": "People who booked through the link (its applications)."
-          },
-          "upcoming": {
-            "type": "integer",
-            "description": "Calls booked and still to come."
-          },
-          "created_at": {
-            "type": "string",
-            "description": "When the link was created (ISO 8601)."
-          },
-          "updated_at": {
-            "type": "string",
-            "description": "When the link last changed (ISO 8601)."
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "status",
-          "accepting",
-          "path",
-          "owner_slug",
-          "slug",
-          "owner_profile_id",
-          "who_can_book",
-          "duration_minutes",
-          "position_id",
-          "applicants",
-          "upcoming",
-          "created_at",
-          "updated_at"
-        ]
-      },
-      "BookingLinkList": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BookingLink"
-            },
-            "description": "Active links first, then paused ones, each by name. Deleted links are not listed."
-          }
-        },
-        "required": [
-          "data"
-        ]
-      },
-      "BookingLinkSave": {
-        "type": "object",
-        "properties": {
-          "merchant_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Optional company to act on. Admins and sub-merchant operators only; other callers always use their token's company."
-          },
-          "booking_link_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "The link to change (from merchant-booking-link-list). Left out: a new link is created."
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 120,
-            "description": "The call's name, 1 to 120 characters, e.g. \"Intro call\". Required for a new link."
-          },
-          "slug": {
-            "type": "string",
-            "maxLength": 60,
-            "description": "The call's part of the address: a-z, 0-9 and single hyphens. Left out on a new link: made from the name."
-          },
-          "owner_profile_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "New links only: the staff member whose free time the page offers. Left out: the caller. It cannot change later."
-          },
-          "who_can_book": {
-            "type": "string",
-            "enum": [
-              "anyone",
-              "signed_in"
-            ],
-            "description": "anyone (default on a new link): a name and an e-mail are enough. signed_in: candidates sign in first."
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "active",
-              "paused"
-            ],
-            "description": "active (default on a new link) or paused (the page says it is not taking bookings)."
-          },
-          "duration_minutes": {
-            "type": "integer",
-            "minimum": 5,
-            "maximum": 1440,
-            "description": "Length of the call, 5 to 1440 minutes (default 30 on a new link)."
-          },
-          "conference_provider": {
-            "type": "string",
-            "enum": [
-              "meet",
-              "teams",
-              "zoom",
-              "fixed",
-              "in_person"
-            ],
-            "description": "meet (default on a new link), teams or zoom: a link generated per booking; fixed: one link for every call; in_person: give a location."
-          },
-          "location": {
-            "type": "string",
-            "maxLength": 300,
-            "description": "The place of an in-person call. An empty string clears it."
-          },
-          "instructions": {
-            "type": "string",
-            "maxLength": 2000,
-            "description": "Shown on the page and in the confirmation. An empty string clears it."
-          }
-        }
-      },
-      "BookingLinkSaveResult": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/BookingLink"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "created": {
-                "type": "boolean",
-                "description": "True when a new link was created."
-              }
-            },
-            "required": [
-              "created"
-            ]
-          }
-        ]
       }
     },
     "parameters": {}
@@ -16885,7 +17060,7 @@
             }
           },
           "422": {
-            "description": "Validation error (missing required field, invalid enum value, out-of-range number, unresolved template/language/knowledge-base id, description missing with questions, or custom_fields while the company has custom fields on).",
+            "description": "Validation error (missing required field, invalid enum value, out-of-range number, unresolved template/language/knowledge-base id, description missing with questions, a question that sets more than one type flag, type public_avatar for a company without public avatars switched on or with a voice-only template, or custom_fields while the company has custom fields on).",
             "content": {
               "application/json": {
                 "schema": {
@@ -16962,7 +17137,7 @@
             }
           },
           "422": {
-            "description": "Validation error.",
+            "description": "Validation error (including a question that sets more than one type flag, and type public_avatar for a company without public avatars switched on or with a voice-only template).",
             "content": {
               "application/json": {
                 "schema": {
@@ -17324,7 +17499,7 @@
             }
           },
           "422": {
-            "description": "Validation error (unknown enum value, out-of-range number, unresolved template/language/knowledge-base id, an interview-only field sent for a multi-stage position, `team` or `custom_fields` on an interview, an empty `questions` array, a question change on an active interview using an offline avatar template, a recruiter_profile_id that is not an active owner, recruiter or admin of the company, an ineligible team member, or status / visibility on the AI step of a position).",
+            "description": "Validation error (unknown enum value, out-of-range number, unresolved template/language/knowledge-base id, an interview-only field sent for a multi-stage position, `team` or `custom_fields` on an interview, an empty `questions` array, a question change on an active interview using an offline avatar template, a follow-up (conditional_question_main_id) pointing at a question that is not a yes/no question (is_conditional), which the message names: detach or remove those follow-ups, a question that sets more than one type flag, type public_avatar for a company without public avatars switched on, for a step of a position, for an interview without a welcome video (start screen) or with a voice-only template (also when the template of a public avatar is changed to one), a recruiter_profile_id that is not an active owner, recruiter or admin of the company, an ineligible team member, or status / visibility on the AI step of a position).",
             "content": {
               "application/json": {
                 "schema": {
@@ -20593,7 +20768,7 @@
           {
             "schema": {
               "type": "string",
-              "description": "Search on candidate name, email, external id, phone and CV skills, and (when the company searches documents) the text of their CV, cover letter and files. Plain words: every word must match (case and accents ignored; longer words tolerate typos). A boolean search: AND, OR, NOT (upper case), -word, \\\"an exact phrase\\\" and ( brackets ), for example barista AND (italian OR spanish) -manager; its words match exactly. Without order_by, the best matches come first. With rules or segment_id it is one more search rule: the same search, without typo tolerance."
+              "description": "Search on candidate name, email, external id, phone and CV skills, and (when the company searches documents) the text of their CV, cover letter and files. Plain words: every word must match (case and accents ignored; a word of five letters or more also finds a word one typo away, two for eight letters or more, a swap of two letters being one typo). A boolean search: AND, OR, NOT (any case), -word, \"an exact phrase\" and ( brackets ), for example barista AND (italian OR spanish) -manager; its words tolerate typos the same way, except a phrase and a word under NOT or -. Without order_by, the best matches come first. With rules or segment_id it is one more search rule: the same search."
             },
             "required": false,
             "name": "filter_text",
@@ -20989,7 +21164,7 @@
             }
           },
           "422": {
-            "description": "Validation error (both or neither target, empty text, more than 20 mentions, mentions on a private note).",
+            "description": "Validation error (both or neither target, empty text, more than 20 mentions, mentions on a private note, a note_type_id that is not an active note type of the company).",
             "content": {
               "application/json": {
                 "schema": {
@@ -21882,6 +22057,103 @@
           }
         },
         "operationId": "list_segments"
+      }
+    },
+    "/merchant-application-move": {
+      "post": {
+        "tags": [
+          "Candidates"
+        ],
+        "summary": "Move an application to another position",
+        "description": "Moves a candidate's application to another position of the company, for a candidate who fits it better. A new application is created for the target, starting at the step you choose (by default the first one after the pre-screening); the steps before it are recorded as skipped. The old application is closed as not selected (no rejection e-mail) unless close_application is false, and both are linked. The candidate is e-mailed once (\"Your application has moved\", with your message) unless notify_candidate is false. There is no preview. Not for positions linked to an ATS job (move the application in the ATS). Owners and recruiters with access to both positions; hiring managers read only.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationMoveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new application.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationMoveResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not company staff, a hiring manager (read only), or no access to one of the two positions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such application or target position, or not visible to you.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible in this state (the message says why): the application was moved before, withdrawn or hired; a position is linked to an ATS job; the target is not active, not open for applications or has no process; the candidate has applied for it already; or a skipped step would be an external assessment or a Certo verification.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error naming the field: the same position, a start step of another position, or a message over 1000 characters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "move_application_to_position"
       }
     },
     "/merchant-segment-manage": {
@@ -23059,6 +23331,293 @@
           }
         },
         "operationId": "save_reason"
+      }
+    },
+    "/merchant-booking-link-list": {
+      "get": {
+        "tags": [
+          "Booking links"
+        ],
+        "summary": "List the company's booking links",
+        "description": "Booking links are recruiters' public pages where candidates book a call in the recruiter's free time (/book/<owner>/<call> on the candidate portal). Whoever books becomes an applicant of the link's position and the call an ordinary meeting; the link's position is not listed with the jobs. Every staff role may read. Read only.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Optional merchant to scope to. Admins and sub-merchant operators only; other callers always use their token's merchant.",
+              "example": "28106cba-1c27-4e53-b149-32113e5e8e31"
+            },
+            "required": false,
+            "name": "merchant_id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Only the links of this staff member (whose free time they offer)."
+            },
+            "required": false,
+            "name": "owner_profile_id",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The booking links.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingLinkList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not company staff, or another company.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error; the message (and name, when given) says which field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "list_booking_links"
+      }
+    },
+    "/merchant-booking-link-get": {
+      "get": {
+        "tags": [
+          "Booking links"
+        ],
+        "summary": "Get one of the company's booking links",
+        "description": "One booking link by id: its address, owner, who may book, the call's length and place, and how many people booked. Every staff role may read. Read only.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Optional merchant to scope to. Admins and sub-merchant operators only; other callers always use their token's merchant.",
+              "example": "28106cba-1c27-4e53-b149-32113e5e8e31"
+            },
+            "required": false,
+            "name": "merchant_id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The booking link (an id from merchant-booking-link-list)."
+            },
+            "required": true,
+            "name": "booking_link_id",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The booking link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not company staff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No booking link with this id in this company (deleted, or another company's).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error; the message (and name, when given) says which field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "get_booking_link"
+      }
+    },
+    "/merchant-booking-link-save": {
+      "post": {
+        "tags": [
+          "Booking links"
+        ],
+        "summary": "Create or change a booking link",
+        "description": "Creates a booking link (its position and meeting step with the usual meeting defaults: from the owner's working hours, 12 hours notice, 21 days ahead) or changes one; fields left out keep their value. Pausing a link stops new bookings; calls already booked stay. The full meeting settings (interviewers, notice, horizon, e-mails) are the link's meeting step (meeting_step_id) in position-step-update. Staff who may write (not read-only accounts). The company switch booking_links must be on. Sends nothing to candidates.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingLinkSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The link after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingLinkSaveResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A read-only account, not company staff, or the company switch booking_links is off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No booking link with this id in this company.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The address is taken by another link of the owner (name slug).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field that does not fit: no name on a new link, a changed owner, a bad address or setting (name says which).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "save_booking_link"
       }
     },
     "/knowledge-base-document-upload": {
@@ -24983,7 +25542,7 @@
           "Admin"
         ],
         "summary": "Generate component style alternatives",
-        "description": "Proposes a few clearly different looks for one kind of page block, from the block's content and the brand's CSS variables. Each comes with a name, a one-line description and CSS that already passes the checks of portal-component-styles. Nothing is stored: show them, and save the one the person picks with save_component_style. Style settings are switched on per company by JobMojito; while they are off this endpoint answers 403. At most 30 requests an hour per person.",
+        "description": "Proposes a few clearly different looks for one kind of page block, from the block's content and the brand's CSS variables. Each comes with a name, a one-line description and CSS that already passes the checks of portal-component-styles. To go on from an answer, send the session with the next call: `earlier_instructions` and `earlier_looks` so the new looks follow what was asked and differ from what was shown, and `base_look` for variations of one look. Nothing is remembered between calls. Nothing is stored: show them, and save the one the person picks with save_component_style. Style settings are switched on per company by JobMojito; while they are off this endpoint answers 403. At most 30 requests an hour per person.",
         "security": [
           {
             "bearerAuth": []
@@ -26036,386 +26595,6 @@
           }
         },
         "operationId": "report_technical_issue"
-      }
-    },
-    "/merchant-application-move": {
-      "post": {
-        "tags": [
-          "Candidates"
-        ],
-        "summary": "Move an application to another position",
-        "description": "Moves a candidate's application to another position of the company, for a candidate who fits it better. A new application is created for the target, starting at the step you choose (by default the first one after the pre-screening); the steps before it are recorded as skipped. The old application is closed as not selected (no rejection e-mail) unless close_application is false, and both are linked. The candidate is e-mailed once (\"Your application has moved\", with your message) unless notify_candidate is false. There is no preview. Not for positions linked to an ATS job (move the application in the ATS). Owners and recruiters with access to both positions; hiring managers read only.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApplicationMoveRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The new application.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationMoveResult"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, expired or invalid access token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not company staff, a hiring manager (read only), or no access to one of the two positions.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such application or target position, or not visible to you.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Not possible in this state (the message says why): the application was moved before, withdrawn or hired; a position is linked to an ATS job; the target is not active, not open for applications or has no process; the candidate has applied for it already; or a skipped step would be an external assessment or a Certo verification.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation error naming the field: the same position, a start step of another position, or a message over 1000 characters.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Server error.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/merchant-booking-link-list": {
-      "get": {
-        "tags": [
-          "Booking links"
-        ],
-        "summary": "List the company's booking links",
-        "description": "Booking links are recruiters' public pages where candidates book a call in the recruiter's free time (/book/<owner>/<call> on the candidate portal). Whoever books becomes an applicant of the link's position and the call an ordinary meeting; the link's position is not listed with the jobs. Every staff role may read. Read only.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Optional merchant to scope to. Admins and sub-merchant operators only; other callers always use their token's merchant.",
-              "example": "28106cba-1c27-4e53-b149-32113e5e8e31"
-            },
-            "required": false,
-            "name": "merchant_id",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Only the links of this staff member (whose free time they offer)."
-            },
-            "required": false,
-            "name": "owner_profile_id",
-            "in": "query"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The booking links.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BookingLinkList"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, expired or invalid access token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not company staff, or another company.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation error; the message (and name, when given) says which field.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Server error.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/merchant-booking-link-get": {
-      "get": {
-        "tags": [
-          "Booking links"
-        ],
-        "summary": "Get one of the company's booking links",
-        "description": "One booking link by id: its address, owner, who may book, the call's length and place, and how many people booked. Every staff role may read. Read only.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Optional merchant to scope to. Admins and sub-merchant operators only; other callers always use their token's merchant.",
-              "example": "28106cba-1c27-4e53-b149-32113e5e8e31"
-            },
-            "required": false,
-            "name": "merchant_id",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "The booking link (an id from merchant-booking-link-list)."
-            },
-            "required": true,
-            "name": "booking_link_id",
-            "in": "query"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The booking link.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BookingLink"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, expired or invalid access token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not company staff.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No booking link with this id in this company (deleted, or another company's).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation error; the message (and name, when given) says which field.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Server error.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/merchant-booking-link-save": {
-      "post": {
-        "tags": [
-          "Booking links"
-        ],
-        "summary": "Create or change a booking link",
-        "description": "Creates a booking link (its position and meeting step with the usual meeting defaults: from the owner's working hours, 12 hours notice, 21 days ahead) or changes one; fields left out keep their value. Pausing a link stops new bookings; calls already booked stay. The full meeting settings (interviewers, notice, horizon, e-mails) are the link's meeting step (meeting_step_id) in position-step-update. Staff who may write (not read-only accounts). The company switch booking_links must be on. Sends nothing to candidates.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BookingLinkSave"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The link after the change.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BookingLinkSaveResult"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, expired or invalid access token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "A read-only account, not company staff, or the company switch booking_links is off.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No booking link with this id in this company.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The address is taken by another link of the owner (name slug).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "A field that does not fit: no name on a new link, a changed owner, a bad address or setting (name says which).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Server error.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
       }
     }
   }
