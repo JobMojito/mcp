@@ -6,8 +6,9 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     # 4.x = MCP SDK 2.x: protocol 2026-07-28 (server/discover, no sessions) beside the
-    # older versions. <5 because lazy_auth.py hooks FastMCP internals.
-    "fastmcp[apps]>=4.1.6,<5",
+    # older versions. Pinned exactly: lazy_auth.py and null_body_args.py hook FastMCP
+    # internals, so every upgrade goes through the whole test suite first.
+    "fastmcp[apps]==4.2.7",
     "httpx2>=2.16",  # the HTTP client FastMCP 4 uses everywhere; ours too
     "python-dotenv>=1.2.4",
     "posthog>=7.86",  # MCP analytics + exception reporting; optional at runtime

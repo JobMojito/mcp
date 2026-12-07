@@ -15,7 +15,7 @@ pip install -e ".[dev]"     # runtime + pytest
 pip install -r requirements.txt
 ```
 
-Runtime deps: `fastmcp[apps]>=4.1.6,<5` (MCP SDK 2), `httpx2`, `python-dotenv`, `posthog`.
+Runtime deps: `fastmcp[apps]==4.2.7` (MCP SDK 2; pinned, upgrade only with a full test run), `httpx2`, `python-dotenv`, `posthog`.
 
 ## Run locally
 

@@ -3,9 +3,9 @@
 Run with:  ENABLE_AUTH=false pytest -q tests/test_knowledge_base_document_limit.py
 
 The three meanings of the list have to survive the trip: a list, an empty list (none)
-and null (every interview). FastMCP drops a None argument, and the API requires the
-field so that leaving it out can never open a document, so without KeepNullBodyArgs a
-document could not be opened again through the MCP at all.
+and null (every interview). NullArgs leaves a null argument out unless the endpoint
+opts in, and the API requires the field so that leaving it out can never open a
+document, so without the opt-in a document could not be opened again through the MCP.
 """
 
 from __future__ import annotations
@@ -232,30 +232,32 @@ async def test_listing_a_store_and_an_open_document_validate(monkeypatch):
     assert result.structured_content["data"][0]["limit_to_interviews"] is False
 
 
-# ---- KeepNullBodyArgs ---------------------------------------------------------------------
+# ---- NullArgs ------------------------------------------------------------------------------
 
 
 class _Director:
+    """Stands in for FastMCP's RequestDirector, recording what it was asked to build."""
+
     def __init__(self, request: httpx2.Request) -> None:
         self.request = request
         self.calls: list[tuple] = []
 
-    def build(self, route, flat_args, base_url):
-        self.calls.append((route, flat_args, base_url))
+    def build(self, route, flat_args, base_url, **kwargs):
+        self.calls.append((route, flat_args, base_url, kwargs))
         return self.request
 
 
-def _wrapped(request: httpx2.Request):
-    from null_body_args import KeepNullBodyArgs
+def _wrapped(request: httpx2.Request, keep: tuple[str, ...] = ("ids", "other")):
+    from null_body_args import NullArgs
 
-    return KeepNullBodyArgs(_Director(request), ("ids", "other"))
+    return NullArgs(_Director(request), keep)
 
 
 def test_without_a_null_the_request_is_untouched():
     request = httpx2.Request("POST", "http://api.test/x", json={"ids": ["a"]})
     wrapped = _wrapped(request)
     assert wrapped.build("route", {"ids": ["a"]}) is request
-    assert wrapped._director.calls == [("route", {"ids": ["a"]}, "http://localhost")]
+    assert wrapped._director.calls == [("route", {"ids": ["a"]}, "http://localhost", {})]
 
 
 def test_a_named_argument_that_was_not_passed_is_not_invented():
@@ -263,9 +265,40 @@ def test_a_named_argument_that_was_not_passed_is_not_invented():
     assert _wrapped(request).build("route", {"name": "n"}) is request
 
 
-def test_a_null_for_an_argument_that_is_not_named_stays_out():
+def test_a_null_for_an_argument_that_is_not_named_never_reaches_fastmcp():
+    """FastMCP 4.1.7+ would forward it for a nullable property and clear the stored value."""
     request = httpx2.Request("POST", "http://api.test/x", json={"name": "n"})
-    assert _wrapped(request).build("route", {"name": "n", "skip": None}) is request
+    wrapped = _wrapped(request)
+    assert wrapped.build("route", {"name": "n", "skip": None}) is request
+    assert wrapped._director.calls[0][1] == {"name": "n"}
+
+
+def test_with_nothing_opted_in_every_null_is_removed():
+    request = httpx2.Request("POST", "http://api.test/x", json={"name": "n"})
+    wrapped = _wrapped(request, keep=())
+    assert wrapped.build("route", {"name": "n", "ids": None, "other": None}) is request
+    assert wrapped._director.calls[0][1] == {"name": "n"}
+
+
+def test_a_named_null_is_handed_to_fastmcp():
+    request = httpx2.Request("POST", "http://api.test/x", json={"name": "n"})
+    wrapped = _wrapped(request)
+    wrapped.build("route", {"name": "n", "ids": None, "skip": None})
+    assert wrapped._director.calls[0][1] == {"name": "n", "ids": None}
+
+
+def test_keyword_arguments_reach_the_director():
+    """FastMCP 4.2.7 passes client_cookies; a wrapper that refused it broke every call."""
+    request = httpx2.Request("POST", "http://api.test/x", json={"name": "n"})
+    wrapped = _wrapped(request)
+    cookies = httpx2.Cookies({"a": "1"})
+    assert wrapped.build("route", {"name": "n"}, "http://b.test", client_cookies=cookies) is request
+    assert wrapped._director.calls == [("route", {"name": "n"}, "http://b.test", {"client_cookies": cookies})]
+
+
+def test_a_null_fastmcp_already_sent_is_not_rebuilt():
+    request = httpx2.Request("POST", "http://api.test/x", json={"name": "n", "ids": None})
+    assert _wrapped(request).build("route", {"name": "n", "ids": None}) is request
 
 
 def test_a_null_joins_the_body_and_the_rest_survives():

@@ -2,9 +2,10 @@
 
 Run with:  ENABLE_AUTH=false pytest -q tests/test_null_body_args.py
 
-FastMCP leaves every top-level None out of the request. A few fields opt back in with
-``ToolMeta.null_body_args``; everywhere else a null means "not sent", and the tool's text
-has to say so instead of repeating the API's "null clears it".
+NullArgs (null_body_args.py) leaves every top-level None out of the request, whatever
+FastMCP's own default is. A few fields opt back in with ``ToolMeta.null_body_args``;
+everywhere else a null means "not sent", and the tool's text has to say so instead of
+repeating the API's "null clears it".
 """
 
 from __future__ import annotations
@@ -104,6 +105,25 @@ async def _tools():
     import server
 
     return {t.name: t for t in await server.mcp.list_tools()}
+
+
+# ---- every tool is wrapped ----------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_every_generated_tool_decides_its_nulls_through_null_args():
+    """FastMCP 4.1.7+ forwards a null for any nullable body property; only the wrapper stops it."""
+    from null_body_args import NullArgs
+
+    try:
+        from fastmcp.server.providers.openapi import OpenAPITool
+    except ImportError:  # FastMCP 3.x layout
+        from fastmcp.server.openapi import OpenAPITool
+
+    generated = [tool for tool in (await _tools()).values() if isinstance(tool, OpenAPITool)]
+    assert len(generated) > 50, "the sweep found almost no generated tools, so it proved nothing"
+    unwrapped = sorted(tool.name for tool in generated if not isinstance(tool._director, NullArgs))
+    assert unwrapped == []
 
 
 # ---- the fields that opted in -------------------------------------------------------------

@@ -4,9 +4,11 @@
 # the older versions; clients on 2026-07-28 were refused with HTTP 400 under 3.x.
 # NOTE: lazy_auth.py hooks two FastMCP internals (AuthProvider.get_middleware()
 # splicing and RequireAuthMiddleware's missing-header short-circuit). Neither is
-# a public contract, so keep the upper bound and let
-# tests/test_listing_readiness.py gate any upgrade.
-fastmcp[apps]>=4.1.6,<5
+# a public contract. Neither is null_body_args.py's wrapper of OpenAPITool's request
+# director. Pinned exactly: Horizon installs this file fresh on every push, so a range
+# let 4.1.7 (nulls forwarded) and 4.2.7 (new build() keyword) reach production untested.
+# Upgrade by changing the pin and running the whole test suite.
+fastmcp[apps]==4.2.7
 # FastMCP 4 uses httpx2 for every HTTP call (the OpenAPI tools included), so this
 # server does too: an httpx client, Auth or exception type no longer matches.
 httpx2>=2.16

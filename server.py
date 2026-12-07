@@ -52,7 +52,7 @@ from naming import (
     read_only_tool_names,
     response_view_rules,
 )
-from null_body_args import KeepNullBodyArgs
+from null_body_args import NullArgs
 from openapi_loader import load_openapi_spec, tool_argument_names
 from upstream import build_api_client
 
@@ -492,8 +492,9 @@ def _customize_component(route, component) -> None:
                 "http_method": route.method.upper(),
             }
         }
-        if meta.null_body_args:
-            component._director = KeepNullBodyArgs(component._director, meta.null_body_args)
+        # Every tool: a null the model passes stays out of the request unless the
+        # endpoint opts in. See null_body_args.py.
+        component._director = NullArgs(component._director, meta.null_body_args)
 
     component.tags.add("jobmojito-api")
     for tag in route_tags:

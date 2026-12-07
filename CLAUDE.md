@@ -132,7 +132,9 @@ More detail: `docs/ARCHITECTURE.md`.
   nulls. A component both a request and a response use is split: the request keeps it,
   the response gets a `<Name>__nullable_response` copy. Never widen a request schema
   to fix an output error. What a null does once sent is a separate question:
-  `ToolMeta.null_body_args`.
+  `null_body_args.NullArgs` wraps every generated tool and leaves a null out unless
+  the endpoint opts in with `ToolMeta.null_body_args`. FastMCP 4.1.7+ would forward
+  it on its own for any nullable body property, clearing stored values.
 - **Auth is mandatory in production and must never be bypassed.** The end-user's
   Supabase JWT is forwarded by `upstream.py`. For local testing use
   `ENABLE_AUTH=false` or supply `JOBMOJITO_DEV_BEARER_TOKEN`.
@@ -142,8 +144,8 @@ More detail: `docs/ARCHITECTURE.md`.
   `resources/read` of a `ui://` MCP App template (`PUBLIC_RESOURCE_PREFIXES`: static HTML, and OpenAI's
   scan fails without it). Every tool call, other resource read and prompt still requires a verified JWT. If you add a method to
   `PUBLIC_METHODS`, you are making it anonymous — be sure it exposes no data.
-  It hooks two undocumented FastMCP internals, so `fastmcp` stays pinned `<5` and
-  the lazy-auth tests gate any upgrade.
+  It hooks two undocumented FastMCP internals (and `NullArgs` a third), so `fastmcp`
+  is pinned to one exact version and the whole test suite gates any upgrade.
 - **FastMCP 4 / MCP SDK 2 serve two protocol eras on one endpoint.** 2026-07-28
   is sessionless: no `initialize`, no `Mcp-Session-Id`, every request carries its
   version in `_meta` and the `MCP-Protocol-Version` / `Mcp-Method` headers, and
