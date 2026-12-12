@@ -801,9 +801,9 @@ TOOL_META: dict[tuple[str, str], ToolMeta] = {
         "`interactive_heygen` = premium realtime interactive video avatar; "
         "`offline_heygen` = pre-recorded, non-interactive avatar. An item's `id` is "
         "the `interview_template_id` of create_interview and create_persona, so the "
-        "template's type sets the experience. Note: `offline_elai` and "
-        "`offline_synthesia` are legacy integrations that may still appear here but "
-        "cannot be used to create new interviews. Rows are large, so this returns 15 "
+        "template's type sets the experience. `offline_elai` and `offline_synthesia` "
+        "are retired: only archived templates carry them, and they cannot be used for "
+        "new or reactivated interviews. Rows are large, so this returns 15 "
         "by default; `offset` pages while `pagination.has_more` is true, and "
         "`type`/`filter_text` narrow it. The company's own templates only unless "
         "include_public=true: no voice template here does not mean there is none.",
