@@ -40,6 +40,10 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # The GITHUB_TOKEN only checks out this repo. The registry login uses the DNS key
+    # secret, not the token.
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v5
         with:
