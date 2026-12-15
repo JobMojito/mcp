@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+from urllib.parse import urlparse
 
 import pytest
 
@@ -408,7 +409,9 @@ def test_help_html_parser():
     urls = {e.url for e in entries}
     assert "https://help.jobmojito.com/collections/9654934-recruiter" in urls
     assert "https://help.jobmojito.com/articles/4692316-avatars" in urls
-    assert not any("example.com" in u for u in urls)  # other domains excluded
+    # Other domains are excluded: every kept link is on the help-centre host.
+    assert "https://example.com/articles/x" not in urls
+    assert {urlparse(u).hostname for u in urls} == {"help.jobmojito.com"}
 
 
 def test_doc_search_scoring():
