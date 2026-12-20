@@ -15,7 +15,7 @@ with that user's own permissions.
 Current surface: **67 API tools** (82 spec operations minus the 15 excluded by
 `IGNORED_PATHS` / `IGNORED_OPERATIONS`) + `search_documentation`, `get_documentation`,
 `jobmojito_configuration`, `list_my_merchants`, `invite_candidates`, `upload_media_file`,
-`get_tool_reference`. `naming.py` is the inventory —
+`get_coaching_balance`, `get_tool_reference`. `naming.py` is the inventory —
 don't maintain a tool list anywhere else.
 
 - Language: Python ≥ 3.10. Single async process, served over Streamable HTTP.
@@ -71,6 +71,7 @@ validated against the (relaxed) OpenAPI output schema → back to client.
 | `merchants.py` | `jobmojito_configuration` (UI picker MCP App) + `list_my_merchants` (text fallback). |
 | `invitations.py` | `invite_candidates`: `/invite-users` with candidate rows only (the endpoint is otherwise ignored — its `type` also creates staff accounts). |
 | `tool_reference.py` | Short tool definitions in tools/list, the full ones from `get_tool_reference` (served without a token). |
+| `coaching_balance.py` | `get_coaching_balance`: who pays for coaching (`coaching_billing`) and the company's coaching minutes, read from `GET /merchant-status` (SQL 511). |
 | `media_upload.py` | `upload_media_file`: start, send the base64 bytes to the signed address, finish, for a client that cannot send a file itself. |
 | `middleware.py` | Tool-call logging, upstream-error rewriting, result-size guard, output-validation errors, annotation backfill. |
 | `lazy_auth.py` | Auth-layer ASGI middleware: serves `server/discover`/`initialize`/`tools/list` unauthenticated, adds `scope=` to the 401 challenge, 401s tokens the API has rejected, and reports the transport-level 400/404s that never reach a tool. |

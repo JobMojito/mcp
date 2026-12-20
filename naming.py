@@ -492,8 +492,11 @@ TOOL_META: dict[tuple[str, str], ToolMeta] = {
         "interview-result-talent-seeker = one result for a reviewer "
         "(interview_result_id); interview-results-for-position = every result of an "
         "active interview or position for a reviewer (interview_id). "
-        "interview_profile_id is the candidate's `id` from list_candidates. There is "
-        "no anonymous link to an interview: invitations are sent by "
+        "interview_profile_id is the candidate's `id` from list_candidates. For a "
+        "coaching session or coaching role-play, interview-for-profile returns a "
+        "signed coaching-portal link for the candidate's e-mail instead (the coaching "
+        "portal must be on; optional max_duration 120-3600 s and expires_in, default "
+        "30 days). There is no anonymous link to an interview: invitations are sent by "
         "invite_candidates.",
         "readOnlyHint=false / destructiveHint=true: this mints a signed credential "
         "that grants anyone holding it access to the interview, so it should not "
@@ -575,8 +578,10 @@ TOOL_META: dict[tuple[str, str], ToolMeta] = {
         "PERSONA a recruiter invites candidates to — scored, billed to merchant "
         "credits, and listed with the recruiter's other results; `portal=\"coaching\"` "
         "(THE DEFAULT) builds a coaching persona learners start themselves from the "
-        "catalogue, paid per second from their own coaching minutes and never "
-        "visible to recruiters. Hiring, screening and assessment use "
+        "catalogue or an invitation link, paid per second in coaching minutes (the "
+        "learner's own, or the company's when the company pays for coaching, see "
+        "get_coaching_balance), needing the company's coaching "
+        "portal on, and never visible to recruiters. Hiring, screening and assessment use "
         "`portal=\"interview\"`. `persona_role_avatar`/`persona_role_user` set the "
         "roles and `opening_line` the avatar's first spoken line (default: a generic "
         "'Hello'). Full-session recording (recording_full_session) and a longer "
@@ -871,7 +876,9 @@ TOOL_META: dict[tuple[str, str], ToolMeta] = {
         "get_merchant_status",
         "Get merchant status",
         "Get a merchant status snapshot: credit balances, subscription, pending-work "
-        "counts, candidate/result totals, and invitation headroom.",
+        "counts, candidate/result totals, invitation headroom, and who pays for "
+        "coaching with the company's coaching minutes (get_coaching_balance reads "
+        "only that part).",
         _READ_WHY,
     ),
     ("GET", "/platform-languages-list"): _read(
@@ -1710,7 +1717,6 @@ _REFERENCE_FIXES: dict[str, tuple[tuple[str, str], ...]] = {
         ("Also set `candidate_expectations`: it is the yardstick", "`candidate_expectations` is the yardstick"),
         ("Prefer referring to persona_avatar_progress: wrap up when progress is complete",
          "Usually it refers to persona_avatar_progress: the session ends when progress is complete"),
-        ("coaching credits", "coaching minutes"),
         ("Use this whenever the goal is to ASSESS or SCREEN candidates:", "It is the one for ASSESSING or SCREENING candidates:"),
         ("Omitting `portal` gives you this one, so pass `portal: \"interview\"` explicitly for any recruiting/assessment use case.",
          "Omitting `portal` gives this one; recruiting and assessment use `portal: \"interview\"`."),
@@ -2126,7 +2132,9 @@ def annotation_justifications(include_ignored: bool = False) -> dict[str, str]:
     # tools written by hand, outside the OpenAPI path
     from invitations import INVITE_CANDIDATES_JUSTIFICATION
     from media_upload import UPLOAD_MEDIA_FILE_JUSTIFICATION
+    from coaching_balance import GET_COACHING_BALANCE_JUSTIFICATION
 
     out["invite_candidates"] = INVITE_CANDIDATES_JUSTIFICATION
     out["upload_media_file"] = UPLOAD_MEDIA_FILE_JUSTIFICATION
+    out["get_coaching_balance"] = GET_COACHING_BALANCE_JUSTIFICATION
     return out

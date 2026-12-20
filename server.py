@@ -34,6 +34,7 @@ try:  # FastMCP 3.x location
 except ImportError:  # FastMCP 2.x fallback
     from fastmcp.server.openapi import MCPType, OpenAPITool, RouteMap
 
+import coaching_balance
 import docs_tools
 import invitations
 import media_upload
@@ -114,8 +115,10 @@ THREE PRODUCTS, and they are easy to confuse:
   like an interview.
 • Coaching — the same role-play engine for practice. `create_persona` with
   `portal="coaching"` (THE DEFAULT when omitted): the learner starts it from the
-  catalogue, it is paid per second from their own coaching minutes, and recruiters
-  never see the result. The catalogue tools (`*_catalogue_directory`) apply to this one only.
+  catalogue or an invitation link, it is paid per second in coaching minutes (the
+  learner's own, or the company's when the portal's coaching_billing is company_pool;
+  get_coaching_balance), and recruiters never see the result. It needs the company's
+  coaching portal to be on. The catalogue tools (`*_catalogue_directory`) apply to this one only.
 
 `portal` defaults to "coaching". For ANY hiring, screening or assessment use,
 pass `portal="interview"` explicitly — omitting it silently builds the wrong
@@ -226,7 +229,8 @@ TOOLS BY TASK (a description's [label] is the API section it comes from, which c
 • Role-play (simulated persona or coaching persona — chosen with `portal`):
   create_persona
 • Coaching catalogue: list_catalogue_directories, get_catalogue_directory,
-  save_catalogue_directory
+  save_catalogue_directory; get_coaching_balance (who pays for coaching, the
+  company's coaching minutes)
 • Invitations: invite_candidates (e-mails each candidate their invitation, the
   same as the admin console; send_email=false returns personal interview links
   only, NO e-mail), generate_interview_url (a signed link to share)
@@ -271,6 +275,9 @@ Typical flows:
 - "Add a practice session learners can start themselves" → create_persona (default
   coaching portal) with `tags` → the catalogue directory whose
   `tags_interview_set_filter` those tags satisfy lists it automatically.
+- "Send learners straight into a coaching session" → invite_candidates with the
+  coaching session's id and send_email=false: each learner gets a signed link on the
+  coaching portal (optional max_duration, expires_in); nothing is e-mailed.
 - "Offer a coaching page in several languages" → one session per language
   (create_interview / create_persona with its `mojito_language_code` and a
   language tag such as `sales-sk`) → ONE directory: save_catalogue_directory with
@@ -635,6 +642,9 @@ def build_server() -> FastMCP:
 
     # The media library's one-call upload: start, send the bytes, finish.
     media_upload.register(mcp)
+
+    # Who pays for coaching and the company's coaching minutes (GET /merchant-status, SQL 511).
+    coaching_balance.register(mcp)
 
     # The full definitions behind the short ones in tools/list (no token needed:
     # lazy_auth serves it anonymously, it reads nothing but the spec).

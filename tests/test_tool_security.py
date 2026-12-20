@@ -429,6 +429,27 @@ async def test_invite_candidates_refused_is_an_error_with_no_data(upstream, stat
     assert result.is_error and result.structured_content is None
 
 
+@pytest.mark.parametrize("arguments", [{}, {"merchant_id": "m-sub"}])
+@pytest.mark.asyncio
+async def test_get_coaching_balance_reads_merchant_status_with_the_callers_token(upstream, arguments):
+    upstream.body = {"merchant_id": "m1", "coaching_billing": "learner"}
+    result = await _call("get_coaching_balance", arguments)
+    assert not result.is_error
+    (request,) = upstream.requests
+    _assert_mapped_endpoint(request, "GET", "/merchant-status", "get_coaching_balance")
+    _assert_carries_only_the_caller(request, "get_coaching_balance")
+    assert dict(request.url.params) == arguments
+
+
+@pytest.mark.parametrize("status", [401, 403])
+@pytest.mark.asyncio
+async def test_get_coaching_balance_refused_is_an_error_with_no_data(upstream, status):
+    upstream.status = status
+    upstream.body = {"error": "no", "coaching_seconds": 999}
+    result = await _call("get_coaching_balance", {})
+    assert result.is_error and result.structured_content is None
+
+
 @pytest.mark.asyncio
 async def test_list_my_merchants_sends_only_the_callers_token(upstream):
     upstream.body = {"data": [], "pagination": {"has_more": False}}

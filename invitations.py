@@ -15,6 +15,11 @@ With ``send_email=false`` the same tool registers the candidates through
 interview link; nothing is e-mailed. That endpoint is hidden from the generated
 tools (it was ``register_users_for_interview``), so there is one tool for both, and
 the result always says whether an e-mail went out.
+
+A coaching session or coaching role-play (SQL 511) is accepted too: the API answers
+with each learner's signed coaching-portal link (``interview_url``) instead of a
+candidate, on both paths, and sends no e-mail (``CoachingLinkCreated`` on
+``/invite-users``). ``max_duration`` and ``expires_in`` shape that link.
 """
 
 from __future__ import annotations
@@ -58,6 +63,15 @@ class CandidateToInvite(BaseModel):
     ] = None
 
 
+def _coaching_limits(body: dict[str, Any], max_duration: int | None, expires_in: int | None) -> dict[str, Any]:
+    """The optional coaching link fields; the API refuses them for an ordinary interview."""
+    if max_duration is not None:
+        body["max_duration"] = max_duration
+    if expires_in is not None:
+        body["expires_in"] = expires_in
+    return body
+
+
 def build_invite_body(
     interview_id: str,
     candidates: list[CandidateToInvite],
@@ -65,6 +79,8 @@ def build_invite_body(
     message_from_recruiter: str | None = None,
     language: str | None = None,
     merchant_id: str | None = None,
+    max_duration: int | None = None,
+    expires_in: int | None = None,
 ) -> dict[str, Any]:
     """The /invite-users request the admin's Add candidates sends: candidate rows only."""
     users = []
@@ -86,7 +102,7 @@ def build_invite_body(
         body["mojito_language_code"] = language
     if merchant_id:
         body["merchant_id"] = merchant_id
-    return body
+    return _coaching_limits(body, max_duration, expires_in)
 
 
 def build_register_body(
@@ -95,6 +111,8 @@ def build_register_body(
     *,
     merchant_id: str | None = None,
     is_test: bool = False,
+    max_duration: int | None = None,
+    expires_in: int | None = None,
 ) -> dict[str, Any]:
     """The /job-interview-register-users request: personal links, no e-mail."""
     users = []
@@ -110,11 +128,19 @@ def build_register_body(
         body["is_test"] = True
     if merchant_id:
         body["merchant_id"] = merchant_id
-    return body
+    return _coaching_limits(body, max_duration, expires_in)
 
 
 #: SQL 404: a row whose e-mail or phone belongs to a confidential candidate the caller cannot open.
 CONFIDENTIAL_RESULT = "Confidential"
+#: SQL 511: an /invite-users row for a coaching session: the learner's link, no e-mail.
+COACHING_LINK_RESULT = "CoachingLinkCreated"
+COACHING_LINK_NOTE = (
+    " 'CoachingLinkCreated' means the session is a coaching session or role-play: no e-mail was sent "
+    "for that row and no candidate was created; give its interview_url (a signed link to the coaching "
+    "portal) to the learner."
+)
+
 CONFIDENTIAL_NOTE = (
     " 'Confidential' means this person already exists as a confidential candidate you cannot open: nothing "
     "was created or sent. Tell the user who handles them (handled_by) and nothing more; there is nothing "
@@ -177,25 +203,32 @@ def summarize_results(rows: Any) -> dict[str, Any]:
                 "email": r.get("email"),
                 "result": r.get("result") or "Error: no result",
                 "profile_interview_id": r.get("profile_interview_id"),
+                **({"interview_url": r.get("interview_url")} if r.get("result") == COACHING_LINK_RESULT else {}),
                 **_confidential_fields(r),
             }
         )
     invited = [r for r in results if r["result"] == "Invited"]
     failed = [r for r in results if str(r["result"]).startswith("Error")]
     confidential = [r for r in results if r["result"] == CONFIDENTIAL_RESULT]
-    return {
-        "email_sent": True,
+    coaching = [r for r in results if r["result"] == COACHING_LINK_RESULT]
+    summary: dict[str, Any] = {
+        # a coaching session sends no e-mail: only an 'Invited' row did
+        "email_sent": bool(invited) or not coaching,
         "invited": len(invited),
         "failed": len(failed),
         "confidential": len(confidential),
-        "other": len(results) - len(invited) - len(failed) - len(confidential),
+        "other": len(results) - len(invited) - len(failed) - len(confidential) - len(coaching),
         "results": results,
         "note": (
             "'Invited' means the invitation e-mail was queued. Report any other result "
             "to the user as it is; do not say an e-mail was sent for those rows."
             + (CONFIDENTIAL_NOTE if confidential else "")
+            + (COACHING_LINK_NOTE if coaching else "")
         ),
     }
+    if coaching:
+        summary["coaching_links"] = len(coaching)
+    return summary
 
 
 def register(mcp) -> None:
@@ -236,6 +269,14 @@ def register(mcp) -> None:
             bool,
             Field(description="Only with send_email=false: test links for trying the interview yourself; they also work on a draft. Not for real candidates: their results are marked as tests."),
         ] = False,
+        max_duration: Annotated[
+            int | None,
+            Field(ge=120, le=3600, description="Coaching session or role-play only: the longest session each link opens, in seconds (120-3600). Signed into the link."),
+        ] = None,
+        expires_in: Annotated[
+            int | None,
+            Field(ge=60, le=7776000, description="Coaching session or role-play only: seconds until each link stops working (60 s to 90 days; default 30 days)."),
+        ] = None,
     ) -> dict:
         """[Interviews] Invite candidates to an interview or position: e-mails each one their invitation.
 
@@ -255,6 +296,10 @@ def register(mcp) -> None:
         is_test=true (with send_email=false) gives test links that also work on a draft,
         for trying the interview yourself; they are not for candidates, whose results
         would be marked as tests.
+
+        For a coaching session or coaching role-play (the company's coaching portal must
+        be on) each learner gets a signed link to the coaching portal instead, on either
+        path, and nothing is e-mailed; max_duration and expires_in shape that link.
         """
         if send_email:
             path = "/invite-users"
@@ -264,10 +309,15 @@ def register(mcp) -> None:
                 message_from_recruiter=message_from_recruiter,
                 language=language,
                 merchant_id=merchant_id,
+                max_duration=max_duration,
+                expires_in=expires_in,
             )
         else:
             path = "/job-interview-register-users"
-            body = build_register_body(interview_id, candidates, merchant_id=merchant_id, is_test=is_test)
+            body = build_register_body(
+                interview_id, candidates, merchant_id=merchant_id, is_test=is_test,
+                max_duration=max_duration, expires_in=expires_in,
+            )
         async with build_api_client() as client:
             try:
                 resp = await client.post(path, json=body)

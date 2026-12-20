@@ -519,9 +519,9 @@
             "example": 1
           },
           "max_duration": {
-            "type": "number",
+            "type": "integer",
             "nullable": true,
-            "description": "Maximum interview duration in seconds. Scopes how many questions are generated (see interview_length) and is stored on the interview as the live session limit and the basis for the credit multiplier. Defaults to 1200 (20 minutes) when omitted.",
+            "description": "Maximum interview duration in seconds, a whole number from 120 to 3600 (0 or omitted: 1200). Scopes how many questions are generated (see interview_length) and is stored on the interview as the live session limit and the basis for the credit multiplier. Defaults to 1200 (20 minutes) when omitted.",
             "example": 1200
           },
           "max_followups": {
@@ -713,7 +713,7 @@
           "is_embedded": {
             "type": "boolean",
             "nullable": true,
-            "description": "Set true when the interview will be embedded as an iframe on an external page. Provisions an embed key and returns embed_id / embed_signing_key, which are used to authenticate/sign the iframe embed. Where it runs depends on the type: interviews, assessments and interview role-plays embed on the interview portal (`https://<interview portal domain>/embed?embed_id=...`); coaching sessions and coaching personas embed on the consumer (coaching) portal (`https://<coaching portal domain>/embed?embed_id=...`, a link built on the interview portal is forwarded there). A signed coaching embed (name, email, signature) signs the visitor in as a learner of that portal, and the session is charged to the merchant's interview credits on completion, not to the learner's coaching credits; it cannot start while the merchant has none.",
+            "description": "Set true when the interview will be embedded as an iframe on an external page. Provisions an embed key and returns embed_id / embed_signing_key, which are used to authenticate/sign the iframe embed. Where it runs depends on the type: interviews, assessments and interview role-plays embed on the interview portal (`https://<interview portal domain>/embed?embed_id=...`); coaching sessions and coaching personas embed on the consumer (coaching) portal (`https://<coaching portal domain>/embed?embed_id=...`, a link built on the interview portal is forwarded there). A signed coaching embed (name, email, optional max_duration and expires, signature) signs the visitor in as a learner of that portal. The company pays, not the learner: from its coaching minutes when coaching_billing is company_pool, otherwise from its interview credits when the session completes; it cannot start while the company has none. max_duration (120-3600 s) shortens the session and expires (unix seconds) ends the link; both are signed, so they cannot be changed in the browser.",
             "example": false
           },
           "include_rapport_question": {
@@ -2497,9 +2497,9 @@
             "example": "optional"
           },
           "max_duration": {
-            "type": "number",
+            "type": "integer",
             "nullable": true,
-            "description": "Maximum conversation duration in seconds. Defaults to 1200 (20 min) when omitted.",
+            "description": "Maximum conversation duration in seconds, a whole number from 120 to 3600. Defaults to 1200 (20 min) when omitted.",
             "example": 1200
           },
           "code": {
@@ -2562,7 +2562,7 @@
               "coaching",
               "interview"
             ],
-            "description": "REQUIRED IN PRACTICE — pick deliberately; the default is the coaching product, not the recruiting one. `interview`: an interview role-play. Choose this for ANY recruiting or assessment use case (screening candidates, hiring, sales role-plays for applicants). Candidates are invited through the normal invitation flow, results are visible to the recruiter alongside ordinary interview results, it is billed against your merchant credits on the same basis as an interview, and attempts are capped (see `interview_attempts`). | `coaching` (DEFAULT when omitted): the classic coaching persona for practice/training. Runs on the coaching portal, is consumed against the mentee's own coaching credits, is started by the mentee from the catalogue or a shared link, and its results are NOT visible to recruiters. The conversation itself behaves identically in both cases — only the portal, billing, visibility and attempt limits differ.",
+            "description": "REQUIRED IN PRACTICE — pick deliberately; the default is the coaching product, not the recruiting one. `interview`: an interview role-play. Choose this for ANY recruiting or assessment use case (screening candidates, hiring, sales role-plays for applicants). Candidates are invited through the normal invitation flow, results are visible to the recruiter alongside ordinary interview results, it is billed against your merchant credits on the same basis as an interview, and attempts are capped (see `interview_attempts`). | `coaching` (DEFAULT when omitted): the classic coaching persona for practice/training. Runs on the coaching portal, is started by the learner from the catalogue, a shared link or an invitation, and its results are NOT visible to recruiters. A coaching session is paid per second: from the learner's own coaching minutes, or, when the portal's coaching_billing is company_pool, from the company's coaching minutes (a session needs at least 2 minutes left). The company's coaching portal must be on. The conversation itself behaves identically in both cases — only the portal, billing, visibility and attempt limits differ.",
             "x-mcp-description": "Pick deliberately; left out, it is `coaching`. Values: `interview`: a scored role-play a recruiter invites candidates to, billed to merchant credits, attempts capped | `coaching`: a practice persona learners start from the catalogue, paid from their own coaching minutes, never visible to recruiters.",
             "example": "interview"
           },
@@ -2577,7 +2577,7 @@
           "is_embedded": {
             "type": "boolean",
             "nullable": true,
-            "description": "Set true when the persona will be embedded as an iframe on an external page. Provisions an embed key and returns embed_id / embed_signing_key, used to sign the iframe link. Where it runs depends on the type: interviews, assessments and interview role-plays embed on the interview portal (`https://<interview portal domain>/embed?embed_id=...`); coaching sessions and coaching personas embed on the consumer (coaching) portal (`https://<coaching portal domain>/embed?embed_id=...`, a link built on the interview portal is forwarded there). A signed coaching embed (name, email, signature) signs the visitor in as a learner of that portal, and the session is charged to the merchant's interview credits on completion, not to the learner's coaching credits; it cannot start while the merchant has none.",
+            "description": "Set true when the persona will be embedded as an iframe on an external page. Provisions an embed key and returns embed_id / embed_signing_key, used to sign the iframe link. Where it runs depends on the type: interviews, assessments and interview role-plays embed on the interview portal (`https://<interview portal domain>/embed?embed_id=...`); coaching sessions and coaching personas embed on the consumer (coaching) portal (`https://<coaching portal domain>/embed?embed_id=...`, a link built on the interview portal is forwarded there). A signed coaching embed (name, email, optional max_duration and expires, signature) signs the visitor in as a learner of that portal. The company pays, not the learner: from its coaching minutes when coaching_billing is company_pool, otherwise from its interview credits when the session completes; it cannot start while the company has none. max_duration (120-3600 s) shortens the session and expires (unix seconds) ends the link; both are signed, so they cannot be changed in the browser.",
             "example": false
           }
         },
@@ -4828,7 +4828,7 @@
               "interview-result-talent-seeker",
               "interview-results-for-position"
             ],
-            "description": "Which kind of signed URL to generate. interview-for-profile: the candidate takes the interview or position (needs interview_profile_id and interview_id); results-for-profile: the candidate sees all their results (needs interview_profile_id); interview-result-candidate: the candidate sees one result (needs interview_result_id); interview-result-talent-seeker: a reviewer sees one result in the recruiter view (needs interview_result_id); interview-results-for-position: a reviewer sees every result of an interview or position (needs interview_id)."
+            "description": "Which kind of signed URL to generate. interview-for-profile: the candidate takes the interview or position (needs interview_profile_id and interview_id); for a coaching session or a role-play (type coaching or persona) the link signs the candidate's e-mail in as a learner on the company's coaching portal, which must be on; results-for-profile: the candidate sees all their results (needs interview_profile_id); interview-result-candidate: the candidate sees one result (needs interview_result_id); interview-result-talent-seeker: a reviewer sees one result in the recruiter view (needs interview_result_id); interview-results-for-position: a reviewer sees every result of an interview or position (needs interview_id)."
           },
           "merchant_id": {
             "type": "string",
@@ -4849,6 +4849,18 @@
           "show_menu": {
             "type": "boolean",
             "description": "true shows the navigation menu on the page the link opens; false or left out hides it."
+          },
+          "max_duration": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Coaching session or role-play only: the longest session the link opens, in whole seconds (120 to 3600). Signed into the link; the session also stops at the session length and, on a company_pool portal, at the company's coaching minutes.",
+            "example": 1200
+          },
+          "expires_in": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Coaching session or role-play only: seconds until the link stops working (60 to 7776000, default 2592000 = 30 days).",
+            "example": 604800
           }
         },
         "required": [
@@ -4997,7 +5009,7 @@
             "type": "string",
             "minLength": 1,
             "format": "uuid",
-            "description": "Interview definition (interview_def_set) or position (position_def_set) id to register users for.",
+            "description": "Interview definition (interview_def_set) or position (position_def_set) id to register users for. A coaching session or a role-play (type coaching or persona) is accepted too: the company's coaching portal must be on, and each user gets a signed link that signs them in as a learner on the coaching portal (no candidate is created).",
             "example": "04e09fa5-3fb8-4236-b37d-fca2bcd1cb66"
           },
           "merchant_id": {
@@ -5048,6 +5060,18 @@
               }
             ],
             "description": "When true (or the string \"true\"), mints a test token that can take a draft/unpublished interview and flags the result as a test. For a DRAFT interview it also recompiles the definition (interview_recalc_definition) first, so the test session includes the current questions/welcome. This makes it a single-call \"trigger interview test\"."
+          },
+          "max_duration": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Coaching session or role-play only: the longest session the link opens, in whole seconds (120 to 3600). Signed into the link; the session also stops at the session length and, on a company_pool portal, at the company's coaching minutes.",
+            "example": 1200
+          },
+          "expires_in": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Coaching session or role-play only: seconds until the link stops working (60 to 7776000, default 2592000 = 30 days).",
+            "example": 604800
           }
         },
         "required": [
@@ -14379,6 +14403,18 @@
             "maxLength": 200,
             "description": "With send_invitation false: where the prospects come from (stored as the campaign of their first-touch source).",
             "example": "Job fair"
+          },
+          "max_duration": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Coaching session or role-play only: the longest session the link opens, in whole seconds (120 to 3600). Signed into the link; the session also stops at the session length and, on a company_pool portal, at the company's coaching minutes. Applies to candidate rows whose interview_id is a coaching session or a role-play.",
+            "example": 1200
+          },
+          "expires_in": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Coaching session or role-play only: seconds until the link stops working (60 to 7776000, default 2592000 = 30 days). Applies to candidate rows whose interview_id is a coaching session or a role-play.",
+            "example": 604800
           }
         },
         "required": [
@@ -14895,6 +14931,34 @@
             "type": "number",
             "description": "Possible duplicate candidate pairs waiting for a decision (status open) that you can see. Present while the duplicate_detection switch is on.",
             "example": 3
+          },
+          "coaching_billing": {
+            "type": "string",
+            "enum": [
+              "learner",
+              "company_pool"
+            ],
+            "description": "Who pays for coaching sessions and role-plays on the coaching portal: 'learner' (each learner's own coaching minutes, the default) or 'company_pool' (the company's coaching minutes).",
+            "example": "company_pool"
+          },
+          "coaching_seconds": {
+            "type": "number",
+            "nullable": true,
+            "description": "The company's coaching minutes left, in seconds (a company_pool portal spends them; a session needs at least 120). Never below 0.",
+            "example": 54000
+          },
+          "coaching_seconds_limit": {
+            "type": "number",
+            "nullable": true,
+            "description": "The balance right after the last grant of coaching minutes, in seconds. The coaching_balance_low webhook fires once per grant when coaching_seconds drops under 10% of the seconds that grant added.",
+            "example": 90000
+          },
+          "coaching_ledger": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoachingLedgerEntry"
+            },
+            "description": "With coaching_billing company_pool: the latest 20 changes of the coaching minutes, newest first."
           }
         },
         "required": [
@@ -17001,6 +17065,62 @@
         "required": [
           "description"
         ]
+      },
+      "CoachingLedgerEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1042
+          },
+          "created_at": {
+            "type": "string",
+            "example": "2026-12-20T09:15:00Z"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "grant",
+              "hold",
+              "charge",
+              "refund",
+              "low_balance"
+            ],
+            "description": "grant: minutes added; hold: reserved when a session starts; refund: the unused part of a hold returned when it ends; charge: what the session used (informational, the hold already took it); low_balance: the coaching_balance_low webhook was sent.",
+            "example": "refund"
+          },
+          "seconds": {
+            "type": "number",
+            "description": "Seconds added (grant, refund: positive) or taken (hold: negative); for charge the seconds the session used (not taken again), for low_balance 0.",
+            "example": 412
+          },
+          "balance_after": {
+            "type": "number",
+            "description": "coaching_seconds after this change.",
+            "example": 54000
+          },
+          "interview_result_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The session (interview_result.id), when the change belongs to one.",
+            "example": null
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "A note written with a grant.",
+            "example": null
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "kind",
+          "seconds",
+          "balance_after",
+          "interview_result_id",
+          "note"
+        ]
       }
     },
     "parameters": {}
@@ -17253,7 +17373,7 @@
           "Interviews"
         ],
         "summary": "Create a role-play — coaching persona or interview-portal role-play (choose with `portal`)",
-        "description": "FIRST DECIDE `portal`. This endpoint creates two different products and the default is NOT the recruiter one:\n- `portal: \"interview\"` — an INTERVIEW ROLE-PLAY. Use this whenever the goal is to ASSESS or SCREEN candidates: hiring, assessments, sales role-plays for job applicants, anything a recruiter runs. Candidates are invited through the normal invitation flow, results appear in the recruiter's result list, it is billed against merchant credits, and attempts are capped via `interview_attempts` — exactly like an interview.\n- `portal: \"coaching\"` (THE DEFAULT) — a coaching persona for practice/training on the coaching portal. Consumed against the mentee's own coaching credits, self-started from the catalogue, and its results are NOT visible to recruiters. Omitting `portal` gives you this one, so pass `portal: \"interview\"` explicitly for any recruiting/assessment use case.\nThe conversation itself behaves identically in both.\n\nThe avatar plays a defined role in a free-form conversation instead of running a scored Q&A interview. No AI question/description generation runs; the persona role fields ARE the configuration. The session runs as: a welcome message → the avatar's OPENING LINE (the first thing it says, set via `opening_line`) → the candidate replies and the free-form role-play begins → a closing message. Because there is no question list, `opening_line` is how the avatar starts the scene — set it to a concrete in-character line; if omitted it defaults to a generic \"Hello\". Set `welcome_message` and `thank_you_message` too — omitting them leaves the generic platform defaults. Also set `candidate_expectations`: it is the yardstick the session is scored against. The four avatar prompts divide up as: `persona_avatar_who_is` (identity and what drives it), `persona_avatar_knowledge` (the private facts it may use), `persona_avatar_progress` (how the conversation is allowed to move forward, and what gates the later personal details), and `persona_avatar_end_conditions` (when to stop). Without `persona_avatar_progress` the avatar has no defined arc and tends to either concede immediately or never concede at all. Provisions the default conversational steps and optionally an embed key.",
+        "description": "FIRST DECIDE `portal`. This endpoint creates two different products and the default is NOT the recruiter one:\n- `portal: \"interview\"` — an INTERVIEW ROLE-PLAY. Use this whenever the goal is to ASSESS or SCREEN candidates: hiring, assessments, sales role-plays for job applicants, anything a recruiter runs. Candidates are invited through the normal invitation flow, results appear in the recruiter's result list, it is billed against merchant credits, and attempts are capped via `interview_attempts` — exactly like an interview.\n- `portal: \"coaching\"` (THE DEFAULT) — a coaching persona for practice/training on the coaching portal. Consumed against the learner's own coaching minutes (or the company's, when coaching_billing is company_pool), self-started from the catalogue, and its results are NOT visible to recruiters. Needs the company's coaching portal to be on (422 otherwise). Omitting `portal` gives you this one, so pass `portal: \"interview\"` explicitly for any recruiting/assessment use case.\nThe conversation itself behaves identically in both.\n\nThe avatar plays a defined role in a free-form conversation instead of running a scored Q&A interview. No AI question/description generation runs; the persona role fields ARE the configuration. The session runs as: a welcome message → the avatar's OPENING LINE (the first thing it says, set via `opening_line`) → the candidate replies and the free-form role-play begins → a closing message. Because there is no question list, `opening_line` is how the avatar starts the scene — set it to a concrete in-character line; if omitted it defaults to a generic \"Hello\". Set `welcome_message` and `thank_you_message` too — omitting them leaves the generic platform defaults. Also set `candidate_expectations`: it is the yardstick the session is scored against. The four avatar prompts divide up as: `persona_avatar_who_is` (identity and what drives it), `persona_avatar_knowledge` (the private facts it may use), `persona_avatar_progress` (how the conversation is allowed to move forward, and what gates the later personal details), and `persona_avatar_end_conditions` (when to stop). Without `persona_avatar_progress` the avatar has no defined arc and tends to either concede immediately or never concede at all. Provisions the default conversational steps and optionally an embed key.",
         "security": [
           {
             "bearerAuth": []
@@ -24358,7 +24478,7 @@
           "Admin"
         ],
         "summary": "Invite admin / merchant-team or coaching users",
-        "description": "Invites people to a merchant account and emails each one an invitation. Use it to add **admin / merchant-team users** who manage the recruiting dashboard (`merchant_owner`, `merchant`, `merchant_selection`), **coaching-portal users** (`user`, `mentor`), or **interview candidates** (`candidate`). Candidate invites require an `interview_id` and are gated by the merchant's available interview credits; admin and coaching invites are not. Each user in the array is processed independently and returned with an individual result, so one failure does not block the rest. Callable with a merchant JWT (merchant_owner/merchant/admin) or the service key itself (requires merchant_id); a token that only claims the service role is treated as a user token. Sends the invitation e-mails (and, for candidates with a phone and an interview with candidate_notification_channel, the SMS / WhatsApp messages); a prospect (send_invitation false) gets nothing. Note: a request without a signed-in user is answered with 422 \"Only users can invite users\", not 401 (kept for existing integrations).",
+        "description": "Invites people to a merchant account and emails each one an invitation. Use it to add **admin / merchant-team users** who manage the recruiting dashboard (`merchant_owner`, `merchant`, `merchant_selection`), **coaching-portal users** (`user`, `mentor`), or **interview candidates** (`candidate`). Candidate invites require an `interview_id` and are gated by the merchant's available interview credits; admin and coaching invites are not. A candidate row whose `interview_id` is a coaching session or a role-play needs the company's coaching portal to be on: it returns the learner's signed coaching-portal link (`interview_url`, result `CoachingLinkCreated`) instead of creating a candidate, sends no e-mail and uses no invitation credit. Each user in the array is processed independently and returned with an individual result, so one failure does not block the rest. Callable with a merchant JWT (merchant_owner/merchant/admin) or the service key itself (requires merchant_id); a token that only claims the service role is treated as a user token. Sends the invitation e-mails (and, for candidates with a phone and an interview with candidate_notification_channel, the SMS / WhatsApp messages); a prospect (send_invitation false) gets nothing. Note: a request without a signed-in user is answered with 422 \"Only users can invite users\", not 401 (kept for existing integrations).",
         "security": [
           {
             "bearerAuth": []
@@ -24932,7 +25052,7 @@
           "Admin"
         ],
         "summary": "Get merchant status",
-        "description": "Status snapshot for a merchant: interview-credit balances, subscription type/status, pending-work counts (undecided / ongoing / uncredited interviews, open contact requests, and your open tasks, document requests and duplicate pairs while those switches are on), candidate & result totals with 14-day history, and invitation headroom. Scoped to your token's merchant (or a merchant_id override for admins / sub-merchant operators). Owners, recruiters and admins only: hiring managers (read-only accounts) get 403. Also echoes the caller's profile_id and default_merchant_id from the token, plus the effective merchant_id.",
+        "description": "Status snapshot for a merchant: interview-credit balances, subscription type/status, pending-work counts (undecided / ongoing / uncredited interviews, open contact requests, and your open tasks, document requests and duplicate pairs while those switches are on), candidate & result totals with 14-day history, and invitation headroom; for coaching, who pays (coaching_billing), the company's coaching minutes in seconds and, with company_pool, their latest changes. Scoped to your token's merchant (or a merchant_id override for admins / sub-merchant operators). Owners, recruiters and admins only: hiring managers (read-only accounts) get 403. Also echoes the caller's profile_id and default_merchant_id from the token, plus the effective merchant_id.",
         "security": [
           {
             "bearerAuth": []
