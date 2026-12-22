@@ -428,6 +428,19 @@ TOOL_META: dict[tuple[str, str], ToolMeta] = {
             ),
         ),
     ),
+    ("POST", "/job-interview-verify"): _read(
+        "verify_interview",
+        "Check an interview before publishing",
+        "Check a draft interview or position before it is published, and change "
+        "nothing: `checks` has what blocks publishing (severity blocker), warnings and "
+        "how it is set up, `interviews` the AI suggestions for the questions and the "
+        "scoring rubric of every AI interview. Suggestions never block. The AI checks "
+        "take up to about 30 seconds; include=[\"setup\"] answers the rules alone at once. "
+        "Publish with set_interview_state.",
+        "readOnlyHint=true: a POST, but it only reads the definition and judges it; "
+        "nothing is created, modified or deleted. idempotentHint=true: repeated calls "
+        "have no effect (the wording of an AI suggestion can differ). " + _OPEN_WORLD,
+    ),
     ("POST", "/job-interview-set-state"): _write(
         "set_interview_state",
         "Change publication status, vacancy lifecycle or embedding",

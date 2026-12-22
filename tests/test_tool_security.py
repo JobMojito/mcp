@@ -233,7 +233,7 @@ def _assert_mapped_endpoint(request: httpx2.Request, method: str, path: str, whe
 
 
 def test_the_sweep_covers_every_generated_tool():
-    assert len(API_TOOLS) == 71
+    assert len(API_TOOLS) == 72
     assert {"merge_candidates", "get_candidate", "run_report", "manage_media_file"} <= {n for n, _, _ in API_TOOLS}
 
 
@@ -377,8 +377,8 @@ async def test_read_and_write_follow_the_method_with_named_exceptions():
         else:
             assert annotations.read_only_hint is False, name
             assert annotations.destructive_hint is True, f"{name} writes but is not destructive"
-    # POSTs only because the input is a JSON body; both store nothing (see their justifications)
-    assert read_only_posts == {"run_report", "generate_component_styles"}
+    # POSTs only because the input is a JSON body; they store nothing (see their justifications)
+    assert read_only_posts == {"run_report", "generate_component_styles", "verify_interview"}
 
 
 @pytest.mark.asyncio
@@ -524,6 +524,27 @@ async def test_the_other_id_name_reaches_the_api_under_the_name_the_tool_takes(u
     await _call("generate_interview_url", {"type": "interview-results-for-position", "position_id": pid})
     sent = json.loads(upstream.requests[1].content)
     assert sent["interview_id"] == pid and "position_id" not in sent
+
+
+@pytest.mark.asyncio
+async def test_the_publish_check_sends_what_was_asked_and_returns_the_answer(upstream):
+    """verify_interview: the parts reach the API as they are, the answer validates."""
+    pid = "00000000-0000-4000-8000-0000000000aa"
+    upstream.body = {
+        "position_id": pid, "type": "position", "status": "draft", "can_publish": False, "needs_approval": False,
+        "blockers": 1, "warnings": 0,
+        "checks": [{"code": "questions_missing", "severity": "blocker", "message": "Add at least one question.", "interview_id": pid}],
+        "interviews": [{
+            "interview_id": pid, "step_id": pid,
+            "questions": {"status": "ok", "quality_score": 90, "issues_found": 1, "set_checks": "skipped", "set_findings": [], "suggestions": [{
+                "question_id": None, "index": 0, "field": "question", "alternative_index": None, "original_text": "a",
+                "new_text": None, "should_delete": True, "reason": "b", "issue_type": "phrasing_style"}]},
+            "scoring": {"status": "failed"},
+        }],
+    }
+    result = await _call("verify_interview", {"interview_id": pid, "include": ["setup", "scoring"]})
+    assert json.loads(upstream.requests[0].content) == {"position_id": pid, "include": ["setup", "scoring"]}
+    assert result.structured_content == upstream.body
 
 
 @pytest.mark.asyncio

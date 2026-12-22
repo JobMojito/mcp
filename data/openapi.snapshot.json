@@ -4811,6 +4811,458 @@
           "position_id"
         ]
       },
+      "JobInterviewVerifyCheck": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "What was checked, as a stable code; others may be added. Blockers: questions_missing, questions_not_askable, name_missing, pre_screening_form_empty, custom_fields_missing, signature_no_document, document_unavailable, error_signature_before_offer, and approval_error_*, offer_error_* and signature_error_* for a step whose settings are incomplete. Warnings: approval_required, description_missing (a blocker for a public listing), duration_cut_short, rubric_empty, rubric_off, rubric_generated_at_scoring, pronunciation_unavailable, knowledge_base_language, speech_language_missing, persona_role_missing, welcome_video_missing, meeting_no_slots, error_no_* and error_role_team_off (an approval asks a team role nobody has). The rest state how it is set up: questions_ready, welcome_video_ready, pre_screening_ready, rubric_full, rubric_text_only, duration, pronunciation_on, risk_assessment, transcript_sentiment, knowledge_base, visibility.",
+            "example": "signature_no_document"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocker",
+              "warning",
+              "ok",
+              "info"
+            ],
+            "description": "blocker: fix it before publishing. warning: it can be published, but something is likely not what was meant. ok and info: how it is set up."
+          },
+          "message": {
+            "type": "string",
+            "description": "The check in English.",
+            "example": "No document to sign. Pick one before candidates reach this step."
+          },
+          "step_id": {
+            "type": "string",
+            "description": "The position step it is about."
+          },
+          "step_name": {
+            "type": "string",
+            "description": "The name of that step, when it has one."
+          },
+          "interview_id": {
+            "type": "string",
+            "description": "The AI interview it is about."
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            },
+            "description": "The numbers and names behind the message, by code: for example `{ \"count\": 7, \"by_type\": [...] }` for questions_ready or `{ \"stage\": 2 }` for approval_error_person."
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "message"
+        ]
+      },
+      "JobInterviewVerifyInterview": {
+        "type": "object",
+        "properties": {
+          "interview_id": {
+            "type": "string",
+            "description": "The interview definition."
+          },
+          "step_id": {
+            "type": "string",
+            "description": "The position step it is; absent for a stand-alone interview."
+          },
+          "questions": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "skipped",
+                  "failed"
+                ],
+                "description": "ok: checked. skipped: nothing to check, see reason. failed: the AI check of the questions did not succeed; try again. A failed part never fails the call."
+              },
+              "reason": {
+                "type": "string",
+                "description": "Only when skipped: why."
+              },
+              "quality_score": {
+                "type": "number",
+                "description": "0 to 100; 100 means nothing to improve.",
+                "example": 86
+              },
+              "issues_found": {
+                "type": "number",
+                "description": "How many suggestions there are."
+              },
+              "suggestions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "question_id": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The question the suggestion is about."
+                    },
+                    "index": {
+                      "type": "number",
+                      "description": "0-based place of the question among the checked questions."
+                    },
+                    "field": {
+                      "type": "string",
+                      "enum": [
+                        "question",
+                        "question_alternatives"
+                      ],
+                      "description": "The question text or one of its alternatives."
+                    },
+                    "alternative_index": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "0-based place among the alternatives, when it is about one."
+                    },
+                    "original_text": {
+                      "type": "string",
+                      "description": "The text now."
+                    },
+                    "expected_language_code": {
+                      "type": "string",
+                      "description": "The language the text should be in."
+                    },
+                    "new_text": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The suggested text; null when the question should go."
+                    },
+                    "should_delete": {
+                      "type": "boolean",
+                      "description": "True when the question should be removed."
+                    },
+                    "reason": {
+                      "type": "string",
+                      "description": "Why, in reasoning_mojito_language_code."
+                    },
+                    "issue_type": {
+                      "type": "string",
+                      "description": "The kind of issue, as a code."
+                    }
+                  },
+                  "required": [
+                    "index",
+                    "field",
+                    "alternative_index",
+                    "original_text",
+                    "new_text",
+                    "should_delete",
+                    "reason",
+                    "issue_type"
+                  ]
+                },
+                "description": "What to change in the question texts."
+              },
+              "set_checks": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "skipped",
+                  "failed"
+                ],
+                "description": "Whether the questions as a whole were compared with the role; skipped without a job description."
+              },
+              "set_findings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "core_requirement_missing: no question covers a core requirement of the role. peripheral_first: the interview opens on a side topic. interview_type_mismatch: another interview type fits the role better."
+                    },
+                    "severity": {
+                      "type": "string",
+                      "enum": [
+                        "warning"
+                      ],
+                      "description": "Always warning."
+                    },
+                    "requirement": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The requirement or topic it is about."
+                    },
+                    "question_index": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "peripheral_first: the question."
+                    },
+                    "question_id": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "peripheral_first: the id of the question."
+                    },
+                    "suggested_interview_type": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "interview_type_mismatch: the type that fits better."
+                    },
+                    "reason": {
+                      "type": "string",
+                      "description": "Why, in English."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "severity",
+                    "requirement",
+                    "question_index",
+                    "question_id",
+                    "suggested_interview_type",
+                    "reason"
+                  ]
+                },
+                "description": "What the questions as a whole miss for the role."
+              },
+              "core_requirements": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The core requirements read from the job description."
+              }
+            },
+            "required": [
+              "status"
+            ],
+            "description": "The AI check of the question texts; only when included."
+          },
+          "scoring": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "skipped",
+                  "failed"
+                ],
+                "description": "ok: checked. skipped: nothing to check, see reason. failed: the AI check of the scoring rubric did not succeed; try again. A failed part never fails the call."
+              },
+              "reason": {
+                "type": "string",
+                "description": "Only when skipped: why."
+              },
+              "quality_score": {
+                "type": "number",
+                "description": "0 to 100; 100 means nothing to improve.",
+                "example": 86
+              },
+              "issues_found": {
+                "type": "number",
+                "description": "How many suggestions there are."
+              },
+              "suggestions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "tier": {
+                      "type": "string",
+                      "enum": [
+                        "strong",
+                        "moderate",
+                        "weak"
+                      ],
+                      "description": "The level the criterion is in."
+                    },
+                    "index": {
+                      "type": "number",
+                      "description": "0-based place of the criterion in its level."
+                    },
+                    "original_text": {
+                      "type": "string",
+                      "description": "The criterion now."
+                    },
+                    "new_text": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The suggested criterion; null when it should go."
+                    },
+                    "new_level": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Always null: levels are not judged."
+                    },
+                    "should_delete": {
+                      "type": "boolean",
+                      "description": "True when the criterion should be removed."
+                    },
+                    "reason": {
+                      "type": "string",
+                      "description": "Why, in reasoning_mojito_language_code."
+                    },
+                    "issue_type": {
+                      "type": "string",
+                      "description": "The kind of issue, as a code."
+                    }
+                  },
+                  "required": [
+                    "tier",
+                    "index",
+                    "original_text",
+                    "new_text",
+                    "new_level",
+                    "should_delete",
+                    "reason",
+                    "issue_type"
+                  ]
+                },
+                "description": "What to change in the rubric."
+              }
+            },
+            "required": [
+              "status"
+            ],
+            "description": "The AI check of the scoring rubric; only when included."
+          }
+        },
+        "required": [
+          "interview_id"
+        ]
+      },
+      "JobInterviewVerifyResponse": {
+        "type": "object",
+        "properties": {
+          "position_id": {
+            "type": "string",
+            "description": "The id that was checked."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "position",
+              "interview"
+            ],
+            "description": "A position with steps, or a stand-alone interview."
+          },
+          "status": {
+            "type": "string",
+            "description": "Its publication status now.",
+            "example": "draft"
+          },
+          "can_publish": {
+            "type": "boolean",
+            "description": "True when there is no blocker and no approval to wait for. AI suggestions never change it. Only with setup."
+          },
+          "needs_approval": {
+            "type": "boolean",
+            "description": "True when opening the position needs an approval it does not have yet. Only with setup."
+          },
+          "blockers": {
+            "type": "integer",
+            "description": "How many checks are blockers. Only with setup."
+          },
+          "warnings": {
+            "type": "integer",
+            "description": "How many checks are warnings. Only with setup."
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobInterviewVerifyCheck"
+            },
+            "description": "The setup checks: blockers first, then warnings, then the rest. Only with setup."
+          },
+          "interviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobInterviewVerifyInterview"
+            },
+            "description": "Every AI interview, in the order of the process; empty for a position without one."
+          }
+        },
+        "required": [
+          "position_id",
+          "type",
+          "status",
+          "interviews"
+        ]
+      },
+      "JobInterviewVerifyRequest": {
+        "type": "object",
+        "properties": {
+          "position_id": {
+            "type": "string",
+            "minLength": 1,
+            "format": "uuid",
+            "description": "Interview definition id (interview_def_set.id) or position id (position_def_set.id) to check, a draft included.",
+            "example": "00000000-0000-0000-0000-000000000000"
+          },
+          "include": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "setup",
+                "questions",
+                "scoring"
+              ]
+            },
+            "minItems": 1,
+            "description": "Which parts to check; all three when omitted. `setup`: the rules (questions, form, meeting slots, approval, offer and signature steps, scoring and recording settings), answered at once. `questions` and `scoring`: an AI check of the question texts and of the scoring rubric of every AI interview, which takes up to about 30 seconds.",
+            "example": [
+              "setup",
+              "questions",
+              "scoring"
+            ]
+          },
+          "reasoning_mojito_language_code": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "bg",
+              "zh",
+              "hr",
+              "cs",
+              "da",
+              "nl",
+              "en",
+              "fil",
+              "fi",
+              "fr",
+              "de",
+              "el",
+              "hi",
+              "hu",
+              "id",
+              "it",
+              "ja",
+              "ko",
+              "ms",
+              "no",
+              "pl",
+              "pt",
+              "br",
+              "ro",
+              "ru",
+              "sk",
+              "es",
+              "sv",
+              "ta",
+              "th",
+              "tr",
+              "uk",
+              "vi"
+            ],
+            "description": "Language of the explanations (`reason`) in the AI suggestions, as a platform language code. Default `en`. Suggested texts stay in the language of the interview.",
+            "example": "en"
+          }
+        },
+        "required": [
+          "position_id"
+        ]
+      },
       "JobInterviewTokenResponse": {
         "type": "string",
         "description": "The signed interview URL: /interview/interactive/<id> for a live avatar or voice agent, /interview/take/<id> for any other interview, /public-avatar/<id> for a public avatar, /interview/apply-start/<id> for a position.",
@@ -17737,6 +18189,93 @@
           }
         },
         "operationId": "set_interview_state"
+      }
+    },
+    "/job-interview-verify": {
+      "post": {
+        "tags": [
+          "Interviews"
+        ],
+        "summary": "Check an interview before publishing",
+        "description": "Checks a draft interview or position the way the publish dialog of the admin portal does and returns everything in one answer: what blocks publishing, what to look at, and the AI suggestions for the questions and the scoring rubric of every AI interview. Nothing is changed. It is advice: job-interview-set-state publishes without running it, and itself refuses only part of the blockers (for example a missing approval or required custom fields).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobInterviewVerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The checks.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInterviewVerifyResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your token is not allowed to use this endpoint (it is not a merchant, merchant owner or admin token), or you are not on the position's access list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No interview or position with this id that you can manage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error: position_id is missing or not a uuid, or include or reasoning_mojito_language_code has an unknown value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "verify_interview"
       }
     },
     "/job-interview-token": {

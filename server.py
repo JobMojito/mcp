@@ -193,7 +193,7 @@ HOW TO USE THIS SERVER:
 
 IDENTIFIERS & ADMIN LINKS:
 Ids are easy to mix up. The same interview is `interview_def_set_id` (returned by
-create_interview), `position_id` (get_interview_definition, set_interview_state)
+create_interview), `position_id` (get_interview_definition, verify_interview, set_interview_state)
 and `interview_id` (invite_candidates, generate_interview_url). One candidate is
 `candidate_id`, `interview_profile_id` and `profile_interview_id`: all the `id` of a
 list_candidates row. To get a result's `interview_result_id` from a
@@ -211,7 +211,8 @@ TOOLS BY TASK (a description's [label] is the API section it comes from, which c
   list_my_merchants (text equivalent, supports a `search` filter)
 • Interview (create/manage): create_interview, get_interview_definition (add
   include=process,slots,team,lifecycle,publishing for a position), update_interview,
-  set_interview_state (publication status, vacancy lifecycle),
+  verify_interview (what blocks publishing a draft, with AI suggestions; changes
+  nothing), set_interview_state (publication status, vacancy lifecycle),
   request_another_interview_attempt
 • Positions: set_position_process (steps of a draft), update_position_step (one
   step's settings), manage_meeting_slot, duplicate_position, duplicate_interview

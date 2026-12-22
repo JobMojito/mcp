@@ -41,6 +41,7 @@ EXPECTED_READ_ONLY = {
     "search_merchants",  # the picker app's backend lookup, listed since FastMCP 4
     "list_knowledge_base_documents",
     "get_interview_definition",
+    "verify_interview",  # a POST, but it only checks the definition: nothing is stored
     "get_interview_result_details",
     "list_interviews",
     "list_candidates",
