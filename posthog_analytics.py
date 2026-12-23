@@ -39,7 +39,21 @@ logger = logging.getLogger(__name__)
 # formats are ours to keep stable — _HTTP_ERROR_RE in middleware.py parses the
 # first and line ~262 builds the second — so anchoring on them is safe in a way
 # that matching arbitrary error prose would not be.
-_HTTP_STATUS_RE = re.compile(r"(?:HTTP error|with HTTP)\s+(\d{3})\b")
+# The third is httpx's own `raise_for_status` text ("Client error '403 Forbidden'
+# for url ..."), which the hand-written tools let through.
+_HTTP_STATUS_RE = re.compile(
+    r"(?:HTTP error|with HTTP)\s+(\d{3})\b"
+    r"|(?:Client|Server) error '(\d{3})\b[^']*' for url"
+)
+
+# A call FastMCP refuses before any of our code runs: arguments that do not fit
+# the tool's schema, or the name of a tool or resource that does not exist. The
+# model gets the message and corrects itself. `call[` is what FastMCP names the
+# validated call; a validation error of one of our own models has the model's
+# name there and is still reported.
+_CALLER_MISTAKE_RE = re.compile(
+    r"^\d+ validation errors? for call\[|^(?:Unknown (?:tool|resource)|Resource not found)\b"
+)
 
 # The refusal middleware.ResultSizeGuardMiddleware raises when a result would not
 # fit the client (built in ``_too_large_message``; keep the two in step). It is a
@@ -53,7 +67,7 @@ _RESULT_TOO_LARGE_RE = re.compile(
 def _http_status(message: str) -> int | None:
     """The upstream HTTP status named in an error message, if it names one."""
     match = _HTTP_STATUS_RE.search(message or "")
-    return int(match.group(1)) if match else None
+    return int(match.group(1) or match.group(2)) if match else None
 
 
 def _exception_messages(properties: dict) -> list[str]:
@@ -108,6 +122,9 @@ def _classify_upstream_exception(event: Any) -> Any:
       the client would truncate. Intentional and handled; the message names the
       `limit` or `view` to narrow.
 
+    * **A call FastMCP refuses itself** -- arguments that fail the tool's schema,
+      an unknown tool or resource. Same reasoning as a 422.
+
     Only the `$exception` is dropped. The `$mcp_tool_call` sibling still carries
     `$mcp_is_error` and `$mcp_error_message`, so these stay countable on the MCP
     dashboard — a tool schema that misleads the model shows up there as a
@@ -126,7 +143,10 @@ def _classify_upstream_exception(event: Any) -> Any:
             event["properties"] = properties
 
         messages = _exception_messages(properties)
-        if any(_RESULT_TOO_LARGE_RE.search(message) for message in messages):
+        if any(
+            _RESULT_TOO_LARGE_RE.search(message) or _CALLER_MISTAKE_RE.search(message)
+            for message in messages
+        ):
             return None
 
         status = None

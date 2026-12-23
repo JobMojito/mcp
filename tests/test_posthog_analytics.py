@@ -105,6 +105,46 @@ def test_result_size_guard_refusal_is_dropped():
     assert _classify_upstream_exception(_exception_payload(message)) is None
 
 
+HTTPX_403 = (
+    "Client error '403 Forbidden' for url 'https://api.example.test/functions/v1/x'\n"
+    "For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403"
+)
+HTTPX_500 = "Server error '500 Internal Server Error' for url 'https://api.example.test/functions/v1/x'"
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        HTTPX_403,
+        "1 validation error for call[create_persona]\nname\n  Missing required argument",
+        "3 validation errors for call[list_candidates]\nlimit\n  Input should be a valid integer",
+        "Unknown tool: 'send_email'",
+        "Unknown resource: 'docs://x'",
+        "Resource not found: 'docs://x'",
+    ],
+)
+def test_calls_refused_before_our_code_are_dropped(message):
+    """PostHog 24727, 20-23 Dec 2026: 38 of these, all answered to the model."""
+    assert _classify_upstream_exception(_exception_payload(message)) is None
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "1 validation error for InterviewResult\nscore\n  Field required",
+        "Storage said: Resource not found",
+        "KeyError: Unknown tool",
+    ],
+)
+def test_near_misses_are_still_reported(message):
+    assert _classify_upstream_exception(_exception_payload(message)) is not None
+
+
+def test_httpx_server_error_is_reported_with_its_status():
+    result = _classify_upstream_exception(_exception_payload(HTTPX_500))
+    assert result["properties"]["upstream_status"] == 500
+
+
 @pytest.mark.parametrize("message", ["upstream exploded", ""])
 def test_unrecognised_errors_are_reported_without_a_status(message):
     """Never hide something we have not seen before."""
