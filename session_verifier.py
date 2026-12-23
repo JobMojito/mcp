@@ -216,7 +216,10 @@ class SupabaseSessionVerifier(JWTVerifier):
 
     async def _session_is_live(self, token: str, access: AccessToken) -> bool:
         fingerprint = token_fingerprint(token)
-        if fingerprint in self._live_sessions:
+        # A token the API has just rejected is checked again, cached or not. Trusting the
+        # cache here also cleared the rejection (verify_token), so the promised 401 on the
+        # next request never came while the cache lasted.
+        if fingerprint in self._live_sessions and fingerprint not in rejected_tokens:
             return True
 
         headers = {"Authorization": f"Bearer {token}"}

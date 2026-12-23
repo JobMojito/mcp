@@ -180,7 +180,9 @@ directory and the MCP Registry without code changes.
   **without** a token — crawlers can render the tool list — while every
   `tools/call`, resource read and prompt still requires a verified JWT.
   `WWWAuthenticateScopeMiddleware` adds `scope="openid email"` to the 401
-  challenge. This hooks undocumented FastMCP internals, which is why `fastmcp` is
+  challenge. Only a request with **no** token is anonymous: one carrying a token
+  that did not verify gets a 401 on every method, `initialize` included, so a
+  client refreshes on connect instead of on its first tool call. This hooks undocumented FastMCP internals, which is why `fastmcp` is
   pinned `<5` and the lazy-auth tests gate any upgrade.
 - **`TransportRejectionASGIMiddleware`** (same module, same slot) reports the
   statuses this layer produces *before* dispatch — a stale `Mcp-Session-Id` is a
@@ -282,9 +284,18 @@ So:
   `UpstreamErrorMiddleware` records any token the API 401s, and the next request
   bearing it gets the challenge. This can't happen in-band on the failing call —
   Streamable HTTP flushes the SSE response headers before the tool runs, so the
-  200 is already on the wire by the time the upstream 401 is known.
-- Anonymous capability discovery is exempt, so a poisoned token never empties the
-  tool list for directory crawlers.
+  200 is already on the wire by the time the upstream 401 is known. A rejected
+  token skips the session cache: Supabase is asked again, and only if it still
+  vouches for the session is the token let through.
+- Capability discovery without a token is exempt, so directory crawlers always see
+  the tool list. A dead token is not: it gets the 401 on `initialize` too.
+- **ChatGPT** opens its sign-in window only with two extra signals:
+  `SecuritySchemesMiddleware` puts `_meta.securitySchemes` on every listed tool, and
+  `ReauthChallengeMiddleware` puts `_meta["mcp/www_authenticate"]` on the tool error
+  an upstream 401 produces. Both only when auth is on.
+- Not ours: Supabase refuses a refresh with `{"error_code": "session_expired"}`
+  instead of OAuth's `{"error": "invalid_grant"}`, and the project's session time-box
+  ends every connection 30 days after sign-in.
 
 ## Documentation tools (`docs_tools.py`, `featurebase.py`, `mintlify.py`)
 

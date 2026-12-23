@@ -638,6 +638,9 @@ PRM_URL = "https://mcp.jobmojito.com/.well-known/oauth-protected-resource/mcp"
 
 async def _run_gate(headers: list[tuple[bytes, bytes]], **kwargs) -> dict:
     """Drive RejectedTokenGateASGIMiddleware over one request."""
+    from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
+    from mcp.server.auth.provider import AccessToken
+
     from lazy_auth import RejectedTokenGateASGIMiddleware
 
     seen: dict = {"passed_through": False, "messages": []}
@@ -648,7 +651,10 @@ async def _run_gate(headers: list[tuple[bytes, bytes]], **kwargs) -> dict:
     middleware = RejectedTokenGateASGIMiddleware(
         downstream, mcp_path="/mcp", resource_metadata_url=PRM_URL, **kwargs
     )
-    scope = {"type": "http", "method": "POST", "path": "/mcp", "headers": headers}
+    # As AuthenticationMiddleware leaves it for a token that verified. One that did not
+    # verify has no user here and is refused: tests/test_reconnect.py.
+    user = AuthenticatedUser(AccessToken(token="", client_id="user-1", scopes=[], expires_at=None))
+    scope = {"type": "http", "method": "POST", "path": "/mcp", "headers": headers, "user": user}
 
     async def receive():  # pragma: no cover - the gate never reads the body
         return {"type": "http.disconnect"}

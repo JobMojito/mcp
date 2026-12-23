@@ -227,6 +227,11 @@ _SERVER_ERROR_GUIDANCE = (
 )
 
 
+def _is_upstream_401(message: str) -> bool:
+    match = _HTTP_ERROR_RE.search(message)
+    return bool(match) and match.group("status") == "401"
+
+
 def _remember_upstream_rejection() -> None:
     """Flag the current token so the *next* request gets a real 401 challenge.
 
@@ -249,6 +254,57 @@ def _remember_upstream_rejection() -> None:
         logger.debug("Could not record upstream token rejection: %s", exc)
 
 
+class ReauthRequiredError(ToolError):
+    """The JobMojito API rejected the user's sign-in (HTTP 401) during a tool call."""
+
+
+class ReauthChallengeMiddleware(Middleware):
+    """Attach the sign-in challenge to a tool error caused by a dead sign-in.
+
+    ChatGPT opens its sign-in window for a tool only when the error result carries
+    ``_meta["mcp/www_authenticate"]``; text alone does nothing there. Other clients
+    ignore the field and get the HTTP 401 on their next request.
+
+    A raised ``ToolError`` cannot carry ``_meta``, so this returns an error result.
+    Registered first (outermost), so everything inside, the call logger included,
+    still sees the exception.
+    """
+
+    def __init__(self, challenge: str) -> None:
+        self.challenge = challenge
+
+    async def on_call_tool(self, context: MiddlewareContext, call_next):
+        try:
+            return await call_next(context)
+        except ReauthRequiredError as exc:
+            return ToolResult(
+                content=str(exc),
+                meta={"mcp/www_authenticate": [self.challenge]},
+                is_error=True,
+            )
+
+
+class SecuritySchemesMiddleware(Middleware):
+    """Declare on every listed tool how it is authorized (``_meta.securitySchemes``).
+
+    The other half ChatGPT needs before it offers sign-in: which tools require OAuth
+    and with which scopes. ``public_tools`` also run without a token and say so.
+    """
+
+    def __init__(self, scopes: list[str], public_tools: frozenset[str] = frozenset()) -> None:
+        self.scopes = list(scopes)
+        self.public_tools = public_tools
+
+    async def on_list_tools(self, context: MiddlewareContext, call_next):
+        tools = await call_next(context)
+        for tool in tools:
+            schemes: list[dict] = [{"type": "oauth2", "scopes": list(self.scopes)}]
+            if tool.name in self.public_tools:
+                schemes.insert(0, {"type": "noauth"})
+            tool.meta = {**(tool.meta or {}), "securitySchemes": schemes}
+        return tools
+
+
 class UpstreamErrorMiddleware(Middleware):
     """Rewrite raw upstream HTTP failures into errors an agent can act on.
 
@@ -268,7 +324,8 @@ class UpstreamErrorMiddleware(Middleware):
             rewritten = self._rewrite(getattr(getattr(context, "message", None), "name", None), str(exc))
             if rewritten is None:
                 raise
-            raise ToolError(rewritten) from exc
+            error = ReauthRequiredError if _is_upstream_401(str(exc)) else ToolError
+            raise error(rewritten) from exc
 
     @staticmethod
     def _rewrite(tool_name: str | None, message: str) -> str | None:

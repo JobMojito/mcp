@@ -5,9 +5,10 @@ Horizon cannot take away from us (see HOW THIS ATTACHES below):
 
 * ``LazyAuthASGIMiddleware`` — serve capability discovery without a token.
 * ``WWWAuthenticateScopeMiddleware`` — add ``scope=`` to 401/403 challenges.
-* ``RejectedTokenGateASGIMiddleware`` — answer with a real HTTP 401 once the
-  JobMojito API has rejected a token, so clients actually re-authenticate
-  instead of reading a 200-wrapped tool error. See ``session_verifier.py``.
+* ``RejectedTokenGateASGIMiddleware`` — answer a request that carries a dead token
+  (expired, revoked, or rejected by the JobMojito API) with a real HTTP 401,
+  whatever the method, so clients actually re-authenticate. See
+  ``session_verifier.py``.
 * ``TransportRejectionASGIMiddleware`` — report the 400/404s the transport
   answers before any tool runs, which no tool-level metric can see.
 
@@ -34,6 +35,13 @@ Allows a small allow-list of discovery methods through unauthenticated, and 401s
 everything else — crucially, still with a spec-compliant
 ``WWW-Authenticate: Bearer ... resource_metadata="..."`` header, so a compliant
 client starts the OAuth flow at exactly the right moment (the first ``tools/call``).
+
+**Only a request WITHOUT a token is anonymous.** One that carries a token which did
+not verify gets a 401 on every method, ``initialize`` included. Until 2.7.0 it was
+served as anonymous, so a client whose sign-in had expired was told "connected" and
+met the 401 only on its first tool call: Claude and ChatGPT showed a working
+connection and asked to reconnect a moment later. The 401 on connect is what lets
+the client refresh its token before the user notices.
 
 **No data is exposed.** The allow-list contains only capability-discovery methods.
 Every tool invocation, resource read and prompt render still requires a verified
@@ -143,6 +151,10 @@ class LazyAuthASGIMiddleware:
         if scope.get("method") != "POST":
             # GET (SSE stream) and DELETE (session teardown) keep the normal gate.
             return await self.app(scope, receive, send)
+        if _bearer_from_scope(scope):
+            # A token was sent and did not verify. That is a sign-in to renew, not an
+            # anonymous caller: RejectedTokenGateASGIMiddleware answers it with a 401.
+            return await self.app(scope, receive, send)
 
         # Buffer the body so we can read the JSON-RPC method, then replay it.
         chunks: list[bytes] = []
@@ -231,7 +243,16 @@ def _rpc_methods(body: bytes) -> set[str]:
 
 
 class RejectedTokenGateASGIMiddleware:
-    """Answer with a real 401 when the JobMojito API has rejected this token.
+    """Answer a request that carries a dead token with a real 401.
+
+    Two kinds of dead token, one answer:
+
+    * it did not verify (expired, wrong signature, session gone), so
+      ``scope["user"]`` is not an authenticated user. FastMCP would 401 it too, but
+      its text tells the user to clear tokens and register again, when a refresh is
+      all the client needs;
+    * it verified, but the JobMojito API has rejected it. The rest of this docstring
+      is about that one.
 
     An upstream 401 surfaces today as a ``ToolError`` inside an HTTP **200** —
     ``isError: true`` in the JSON-RPC result. MCP clients never re-authenticate on
@@ -248,8 +269,8 @@ class RejectedTokenGateASGIMiddleware:
     the SSE response headers before the tool executes, so the 200 is already on
     the wire by the time the upstream 401 is known.
 
-    Anonymous capability discovery is deliberately unaffected — a poisoned token
-    must not make ``tools/list`` disappear from directory crawlers.
+    Anonymous capability discovery (no token at all) is unaffected, so directory
+    crawlers keep seeing ``tools/list``.
     """
 
     def __init__(
@@ -280,13 +301,14 @@ class RejectedTokenGateASGIMiddleware:
         from session_verifier import rejected_tokens, token_fingerprint
 
         fingerprint = token_fingerprint(bearer)
-        if fingerprint not in rejected_tokens:
+        verified = isinstance(user, AuthenticatedUser)
+        if verified and fingerprint not in rejected_tokens:
             return await self.app(scope, receive, send)
 
         logger.info(
-            "Challenging token %s: the JobMojito API rejected it, so this request "
-            "gets a 401 instead of another 200-wrapped tool error.",
+            "Challenging token %s with a 401: %s.",
             fingerprint,
+            "the JobMojito API rejected it" if verified else "it did not verify",
         )
         await _send_invalid_token_challenge(send, self.resource_metadata_url)
 
@@ -303,19 +325,28 @@ def _bearer_from_scope(scope: Scope) -> str | None:
     return None
 
 
-async def _send_invalid_token_challenge(send: Send, resource_metadata_url: str | None) -> None:
-    """Emit the RFC 6750 / RFC 9728 challenge that makes a client re-authorize."""
-    description = (
-        "The JobMojito API rejected this access token. The Supabase session "
-        "behind it is no longer valid — refresh the token or re-authorize."
-    )
-    parts = ['error="invalid_token"', f'error_description="{description}"']
+#: ASCII only: it goes into an HTTP header.
+INVALID_TOKEN_DESCRIPTION = (
+    "The access token has expired or is no longer valid. "
+    "Refresh the token, or sign in again if the refresh fails."
+)
+
+
+def invalid_token_challenge(resource_metadata_url: str | None, scope_value: str | None = None) -> str:
+    """The RFC 6750 / RFC 9728 challenge that makes a client re-authorize."""
+    parts = ['error="invalid_token"', f'error_description="{INVALID_TOKEN_DESCRIPTION}"']
     if resource_metadata_url:
         parts.append(f'resource_metadata="{resource_metadata_url}"')
-    challenge = f"Bearer {', '.join(parts)}"
+    if scope_value:
+        parts.append(f'scope="{scope_value}"')
+    return f"Bearer {', '.join(parts)}"
 
+
+async def _send_invalid_token_challenge(send: Send, resource_metadata_url: str | None) -> None:
+    # No scope here: WWWAuthenticateScopeMiddleware adds it on the way out.
+    challenge = invalid_token_challenge(resource_metadata_url)
     body = json.dumps(
-        {"error": "invalid_token", "error_description": description}
+        {"error": "invalid_token", "error_description": INVALID_TOKEN_DESCRIPTION}
     ).encode()
     await send(
         {

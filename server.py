@@ -574,13 +574,33 @@ def build_server() -> FastMCP:
         WithheldValuesMiddleware,
         CuratedDefaultsMiddleware,
         OutputValidationErrorMiddleware,
+        ReauthChallengeMiddleware,
         ResponseViewMiddleware,
         ResultSizeGuardMiddleware,
+        SecuritySchemesMiddleware,
         ToolCallLoggingMiddleware,
         ToolMetadataBackfillMiddleware,
         UpstreamErrorMiddleware,
     )
 
+    # What ChatGPT needs to offer sign-in: each tool's scheme in tools/list, and the
+    # challenge on an error caused by a dead sign-in. First, so outermost.
+    if auth is not None:
+        from lazy_auth import PUBLIC_TOOL_CALLS, invalid_token_challenge
+
+        scopes = list(settings.oauth_scopes_supported)
+        mcp.add_middleware(
+            ReauthChallengeMiddleware(
+                invalid_token_challenge(
+                    settings.protected_resource_metadata_url, " ".join(scopes) or None
+                )
+            )
+        )
+        mcp.add_middleware(
+            SecuritySchemesMiddleware(
+                scopes, PUBLIC_TOOL_CALLS if settings.enable_lazy_auth else frozenset()
+            )
+        )
     # Server-side tool-call logging (name + arg keys + outcome/timing). Helps
     # diagnose app-level failures incl. output-schema validation (-32602). It does
     # NOT see transport-layer 400/404s (missing/expired Mcp-Session-Id), which are
