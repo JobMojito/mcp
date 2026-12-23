@@ -135,7 +135,10 @@ async def test_the_model_visible_definitions_stay_within_budget():
     # earlier_looks, earlier_instructions) took it to 200,768. Their x-mcp-description in the
     # edge-function spec would bring it back under 200,000.
     # 207,000 since 22 Dec 2026: verify_interview (1,400) met 516 free.
-    assert size < 207_000, f"tools/list grew to {size:,} model-visible characters"
+    # 208,000 since 23 Dec 2026: three meeting limits (max_changes, join_reminder_minutes,
+    # max_calls_per_30_days) on two tools. An x-mcp-description for them in the edge-function
+    # spec would bring it back.
+    assert size < 208_000, f"tools/list grew to {size:,} model-visible characters"
 
 
 # ---- get_tool_reference ---------------------------------------------------------------------

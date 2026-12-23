@@ -376,7 +376,7 @@
               "assessment",
               "public_avatar"
             ],
-            "description": "Product type of the interview. Options — `interview`: Standard candidate interview for a role — answers are AI-scored as input for the reviewer's decision. | `coaching`: Practice/coaching session — candidate-facing feedback to help them improve; not a hiring evaluation. Only available on the coaching portal, NOT the interview portal. | `assessment`: Skills/knowledge assessment — evaluates competencies and is scored like an interview. | `public_avatar`: Public avatar — an avatar on a stand or web page (e.g. a conference) that anyone with its link talks to, with no invitation or registration, at https://<interview portal domain>/public-avatar/<id>; the result is submitted when the session ends and billed to the company's interview credits. Only for a company with public avatars switched on (else 422), and only with a live or pre-recorded avatar template (interactive_heygen, interactive_spatius, offline_heygen), never voice-only.",
+            "description": "Product type of the interview. Options — `interview`: Standard candidate interview for a role — answers are AI-scored as input for the reviewer's decision. | `coaching`: Practice/coaching session — candidate-facing feedback to help them improve; not a hiring evaluation. Only available on the coaching portal, NOT the interview portal. | `assessment`: Skills/knowledge assessment — evaluates competencies and is scored like an interview. | `public_avatar`: Public avatar — an avatar on a stand or web page (e.g. a conference) that anyone with its link talks to, with no invitation or registration, at https://<interview portal domain>/public-avatar/<id>; the result is submitted when the session ends and billed to the company's interview credits. Only for a company with public avatars switched on (else 422), and only with a live or pre-recorded avatar template (interactive_heygen, interactive_gsplat, offline_heygen), never voice-only.",
             "example": "interview"
           },
           "visibility": {
@@ -708,7 +708,7 @@
             "type": "string",
             "nullable": true,
             "format": "uuid",
-            "description": "The avatar template the welcome video (instructional_video) is recorded with: a HeyGen avatar, interactive_heygen or offline_heygen (list_avatars). Omitted: the interview's own template when it is one of those."
+            "description": "The avatar template the welcome video (instructional_video) is recorded with: a HeyGen avatar, interactive_heygen or offline_heygen (list_avatars), and not an avatar that exists only in LiveAvatar (HeyGen cannot record it; refused with 422). Omitted: the interview's own template when it is one of those."
           },
           "is_embedded": {
             "type": "boolean",
@@ -1059,7 +1059,7 @@
               "assessment",
               "public_avatar"
             ],
-            "description": "Product type of the interview. Options — `interview`: Standard candidate interview for a role — answers are AI-scored as input for the reviewer's decision. | `coaching`: Practice/coaching session — candidate-facing feedback to help them improve; not a hiring evaluation. Only available on the coaching portal, NOT the interview portal. | `assessment`: Skills/knowledge assessment — evaluates competencies and is scored like an interview. | `public_avatar`: Public avatar — an avatar on a stand or web page (e.g. a conference) that anyone with its link talks to, with no invitation or registration, at https://<interview portal domain>/public-avatar/<id>; the result is submitted when the session ends and billed to the company's interview credits. Only for a company with public avatars switched on (else 422), and only with a live or pre-recorded avatar template (interactive_heygen, interactive_spatius, offline_heygen), never voice-only.",
+            "description": "Product type of the interview. Options — `interview`: Standard candidate interview for a role — answers are AI-scored as input for the reviewer's decision. | `coaching`: Practice/coaching session — candidate-facing feedback to help them improve; not a hiring evaluation. Only available on the coaching portal, NOT the interview portal. | `assessment`: Skills/knowledge assessment — evaluates competencies and is scored like an interview. | `public_avatar`: Public avatar — an avatar on a stand or web page (e.g. a conference) that anyone with its link talks to, with no invitation or registration, at https://<interview portal domain>/public-avatar/<id>; the result is submitted when the session ends and billed to the company's interview credits. Only for a company with public avatars switched on (else 422), and only with a live or pre-recorded avatar template (interactive_heygen, interactive_gsplat, offline_heygen), never voice-only.",
             "example": "interview"
           },
           "visibility": {
@@ -1481,7 +1481,7 @@
             "type": "string",
             "nullable": true,
             "format": "uuid",
-            "description": "The avatar template the welcome video (instructional_video) is recorded with: a HeyGen avatar, interactive_heygen or offline_heygen (list_avatars). Omitted: the interview's own template when it is one of those."
+            "description": "The avatar template the welcome video (instructional_video) is recorded with: a HeyGen avatar, interactive_heygen or offline_heygen (list_avatars), and not an avatar that exists only in LiveAvatar (HeyGen cannot record it; refused with 422). Omitted: the interview's own template when it is one of those."
           },
           "disable_deduplication": {
             "type": "boolean",
@@ -2680,6 +2680,27 @@
             "maximum": 365,
             "description": "Days after which a candidate who has not booked gets a reminder; 0 = never (default 3). null removes the setting (its default applies again); left out keeps it."
           },
+          "max_changes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 50,
+            "description": "How often the candidate may move or cancel their meeting online, 0 to 50; each move and each cancellation counts. Past it they contact the company; staff can still change it. Unset = no limit. null removes the setting (its default applies again); left out keeps it."
+          },
+          "join_reminder_minutes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1440,
+            "description": "Minutes before the meeting when the person who booked it gets a \"starting soon\" e-mail with the join link, 0 to 1440; 0 or unset = none (booking links: 60). null removes the setting (its default applies again); left out keeps it."
+          },
+          "max_calls_per_30_days": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Booking links: how many calls one person may book on the link in 30 days, 1 to 100 (an upcoming call is moved, not counted again). Unset = no limit. null removes the setting (its default applies again); left out keeps it."
+          },
           "interviewer_profile_ids": {
             "type": "array",
             "nullable": true,
@@ -3476,12 +3497,12 @@
               "interactive_spatius",
               "interactive_gsplat"
             ],
-            "description": "Type of the linked interview template. `interactive_elevenlabs` is voice-only; the others (`interactive_spatius`, `interactive_gsplat`, `interactive_heygen`, `offline_heygen`, `offline_elai`, `offline_synthesia`) are avatar-based. Null when the template could not be resolved."
+            "description": "Type of the linked interview template. `interactive_elevenlabs` is voice-only; `interactive_gsplat`, `interactive_heygen` and `offline_heygen` are avatar-based. `offline_elai` and `offline_synthesia` are retired: they appear only on archived interviews. `interactive_spatius` is retired: an existing interview with it runs voice-only, and it cannot be chosen for a new or changed interview. Null when the template could not be resolved."
           },
           "is_voice_only": {
             "type": "boolean",
             "nullable": true,
-            "description": "Convenience flag derived from interview_template_type: true when voice-only (`interactive_elevenlabs`), false when avatar-based, null when the template type could not be resolved."
+            "description": "Convenience flag derived from interview_template_type: true when voice-only (`interactive_elevenlabs`, or the retired `interactive_spatius`), false when avatar-based, null when the template type could not be resolved."
           },
           "knowledge_base_store_id": {
             "type": "string",
@@ -5319,6 +5340,30 @@
           "type"
         ]
       },
+      "ConfidentialCandidateHandlers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "person",
+                "group"
+              ],
+              "description": "A person (by name, or e-mail when the profile has no name) or a group (by its name)."
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "name"
+          ]
+        },
+        "description": "With result \"Confidential\": who handles the candidate (the people and groups on its access list). Nothing else about the candidate is returned."
+      },
       "JobInterviewRegisterUsersResponse": {
         "type": "array",
         "items": {
@@ -5366,12 +5411,22 @@
             },
             "result": {
               "type": "string",
-              "description": "\"ok\" on success, otherwise an \"Error: ...\" message for that user.",
+              "description": "\"ok\" on success; \"Confidential\" when the e-mail or phone belongs to a confidential candidate you cannot open (nothing is created, no link is minted, handled_by names who handles the candidate); otherwise an \"Error: ...\" message for that user.",
               "example": "ok"
+            },
+            "reason": {
+              "type": "string",
+              "enum": [
+                "confidential"
+              ],
+              "description": "With result \"Confidential\": 'confidential'."
+            },
+            "handled_by": {
+              "$ref": "#/components/schemas/ConfidentialCandidateHandlers"
             },
             "interview_url": {
               "type": "string",
-              "description": "One-time interview URL containing the minted interview_token. Present only on success. A public avatar's URL opens its own page (/public-avatar/<id>); with is_test it also opens a draft avatar."
+              "description": "One-time interview URL containing the minted interview_token. Present only on success. A public avatar's URL opens its own page (/public-avatar/<id>); with is_test it also opens a draft avatar. For a coaching session or a role-play: the signed coaching-portal link (/embed on the coaching portal) that signs the learner in; it expires (expires_in) and carries max_duration."
             }
           },
           "additionalProperties": {
@@ -7870,7 +7925,7 @@
           },
           "ai_analysis_other": {
             "nullable": true,
-            "description": "Session-level AI analyses keyed by analysis name (jsonb). `strengths_concerns`: { strengths: string[], concerns: string[] } (0-4 items each, recruiter-facing; called `hiring_reasons` with `reasons_to_hire` / `reasons_not_to_hire` inside before 2026-09-15, and rows written before then may still carry that shape). `takeaways`: { what_went_well: string[], next_steps: { text, priority: impact | quick | longterm, guidance: { kind: say | structure | length | exercise | perspective, text }, proof? }[], fixed?: string[] } (coaching / persona sessions, learner-facing; `proof` entries are { kind: quote | ai_summary | transcript_ref | document, text, ref?: { result_question_id } }; `fixed` lists the steps from the previous attempt that the learner did this time). `multi_department`: the multi-department-selection analysis. `score_rationale`: the rubric bracket of the session score and evidenced counts. `key_statement`: { quote, result_question_id }, the one verbatim quotation a recruiter would remember the candidate by (interview / persona_interview, absent when nothing distinctive was said). `department_fit`: { stated_preference: string | null, preference_fit: High | Medium | Low | null, best_fit_departments: { department, fit_rating: High | Medium, reasoning }[] (0-2, best first), summary } (public_avatar with department_fit on), the departments the visitor fits best, from the departments text of the public avatar; `preference_fit` rates `stated_preference` and both are null when the visitor named no department; decision support only. Further keys may be added."
+            "description": "Session-level AI analyses keyed by analysis name (jsonb). `strengths_concerns`: { strengths: string[], concerns: string[] } (0-4 items each, recruiter-facing; called `hiring_reasons` with `reasons_to_hire` / `reasons_not_to_hire` inside before 2026-09-15, and rows written before then may still carry that shape). `takeaways`: { what_went_well: string[], next_steps: { text, priority: impact | quick | longterm, guidance: { kind: say | structure | length | exercise | perspective, text }, proof? }[], fixed?: string[] } (coaching / persona sessions, learner-facing; `proof` entries are { kind: quote | ai_summary | transcript_ref | document, text, ref?: { result_question_id } }; `fixed` lists the steps from the previous attempt that the learner did this time). `multi_department`: the multi-department-selection analysis. `score_rationale`: the rubric bracket of the session score and evidenced counts. `key_statement`: { quote, result_question_id }, the one verbatim quotation a recruiter would remember the candidate by (interview / persona_interview, absent when nothing distinctive was said). `department_fit`: { stated_preference: string | null, preference_fit: High | Medium | Low | null, best_fit_departments: { department, fit_rating: High | Medium, reasoning }[] (0-2, best first), summary } (public_avatar with department_fit on), the departments the visitor fits best, from the departments text of the public avatar; `preference_fit` rates `stated_preference` and both are null when the visitor named no department; decision support only. `rubric_verification`: { method: jev | qwen, planned: jev-additive | jev-exclusive | null, level_groups: number[], fallback_reason?: no_key | rejected | http_error | timeout | network | bad_answer | error, relations_stale?: true }, which check decided ai_analysis_candidate_expectations_json: Jev or the Qwen check; `planned` is the Jev setting of the interview when scored, `level_groups` the rubric groups scored as one answer at three levels, and `fallback_reason` why Jev was not used when it was planned; absent on results verified before Jev. Further keys may be added."
           },
           "ai_analysis_recruiter_why_hire": {
             "nullable": true,
@@ -8516,7 +8571,10 @@
                     "invited",
                     "meeting",
                     "external_assessment",
-                    "certo_verification"
+                    "certo_verification",
+                    "approval",
+                    "offer",
+                    "document_signature"
                   ],
                   "description": "Type of the current pipeline step (type_position_step); interview for a single-stage row."
                 },
@@ -8568,7 +8626,8 @@
                     "ai_accept",
                     "ai_reject",
                     "candidate_action",
-                    "processing"
+                    "processing",
+                    "approval_action"
                   ],
                   "description": "Where the decision stands (type_position_decision): recruiter_accept / recruiter_reject (decided by a recruiter), ai_accept / ai_reject (decided by the AI), recruiter_action (waiting for a recruiter), candidate_action (waiting for the candidate), processing (being analysed)."
                 },
@@ -8604,7 +8663,7 @@
                 "score": {
                   "type": "number",
                   "nullable": true,
-                  "description": "Overall score (for a meeting step, the latest interview score of the application)."
+                  "description": "Overall score, 0 to 10, of the step the application is on: the interview, the assessment result out of 10, or the resume (without a resume score, the questionnaire points out of 10). A meeting and an approval show the latest score the candidate got; an offer and a document signature have none."
                 },
                 "score_simulation": {
                   "type": "number",
@@ -9962,6 +10021,42 @@
         ],
         "additionalProperties": false
       },
+      "ConfidentialCandidatePlaceholders": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "How many confidential candidates you cannot open (with filter_text: whose e-mail or phone is that text exactly)."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "handled_by": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ConfidentialCandidateHandlers"
+                    },
+                    {
+                      "description": "Who handles a confidential candidate: the people and groups named on its access list. Empty when only the owners and administrators of the company do."
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "handled_by"
+              ]
+            },
+            "description": "One entry per confidential candidate (at most 50): who handles it. No id, name or other detail: the candidate cannot be opened."
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ],
+        "description": "Confidential candidates of the company that you cannot open: that they exist and who handles them, nothing else. Only on the first page of the plain list (no tab, filter_emoji, source, owner, kind, channel, mentioned_me, rules or segment_id), and only when there is at least one."
+      },
       "MerchantCandidateListResponse": {
         "type": "object",
         "properties": {
@@ -10174,6 +10269,9 @@
           },
           "pagination": {
             "$ref": "#/components/schemas/Pagination"
+          },
+          "confidential": {
+            "$ref": "#/components/schemas/ConfidentialCandidatePlaceholders"
           }
         },
         "required": [
@@ -11419,6 +11517,13 @@
             },
             "description": "Activity kinds (rule history)."
           },
+          "candidate_states": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Where a candidate stands over all applications (rule candidate_state), as the candidates list's tabs."
+          },
           "decision_reasons": {
             "type": "array",
             "items": {
@@ -11672,6 +11777,7 @@
           "sources",
           "statuses",
           "history",
+          "candidate_states",
           "list_filters"
         ]
       },
@@ -14495,7 +14601,7 @@
                     },
                     "level": {
                       "type": "string",
-                      "description": "Proficiency level key: \"beginner\", \"intermediate\", \"advanced\" or \"fluent\".",
+                      "description": "Proficiency level: \"beginner\", \"intermediate\", \"advanced\" or \"fluent\". \"native\" counts as fluent, and a CEFR level is read as C2 fluent, C1 advanced, B1/B2 intermediate, A1/A2 beginner. With any other text a form_languages rule cannot be checked and the application goes to the recruiter.",
                       "example": "advanced"
                     }
                   }
@@ -14666,7 +14772,7 @@
           },
           "form": {
             "type": "string",
-            "description": "Optional JSON string with the candidate form answers, same shape as the `form` object of job-interview-pre-screening-api-resume-text: education (level key), languages ([{ code, level }]), residency/nationality (ISO codes), visa (key), age (int), gender (key). Custom fields (custom_<timestamp>) may also be included.",
+            "description": "Optional JSON string with the candidate form answers, same shape as the `form` object of job-interview-pre-screening-api-resume-text: education (level key), languages ([{ code, level }], level: beginner, intermediate, advanced, fluent, native or a CEFR level A1-C2), residency/nationality (ISO codes), visa (key), age (int), gender (key). Custom fields (custom_<timestamp>) may also be included.",
             "example": "{\"education\":\"masters\",\"languages\":[{\"code\":\"en\",\"level\":\"fluent\"}],\"residency\":\"US\"}"
           }
         },
@@ -14699,15 +14805,26 @@
             },
             "result": {
               "type": "string",
-              "description": "Outcome, e.g. 'Invited', 'Activated', 'SubMerchantAdded' (administrative access to another merchant), 'CoachingAccessAdded' (learner access to another merchant's portal), 'ProspectAdded' (send_invitation false), 'Submitted' (a company on a shared candidate pool with send_invitation false: added to the parent's position without an e-mail), 'Skipped' (nothing done: the person already has this access, or see reason), or 'Error: <message>'."
+              "description": "Outcome, e.g. 'Invited', 'Activated', 'SubMerchantAdded' (administrative access to another merchant), 'CoachingAccessAdded' (learner access to another merchant's portal), 'ProspectAdded' (send_invitation false), 'Submitted' (a company on a shared candidate pool with send_invitation false: added to the parent's position without an e-mail), 'Skipped' (nothing done: the person already has this access, or see reason), 'Confidential' (a candidate row whose e-mail or phone belongs to a confidential candidate you cannot open: nothing is sent or created, handled_by names who handles it), 'CoachingLinkCreated' (a candidate row for a coaching session or a role-play: interview_url is the learner's signed coaching-portal link; no candidate is created and no e-mail is sent), or 'Error: <message>'."
             },
             "reason": {
               "type": "string",
               "enum": [
                 "duplicate",
-                "exists"
+                "exists",
+                "confidential"
               ],
-              "description": "Why a row was skipped, when known: 'duplicate' = a company on a shared candidate pool, the candidate is already in the process through another channel; 'exists' = send_invitation false, the candidate already exists in the company (no prospect added)."
+              "description": "Why a row was skipped, when known: 'duplicate' = a company on a shared candidate pool, the candidate is already in the process through another channel; 'exists' = send_invitation false, the candidate already exists in the company (no prospect added); 'confidential' = with result 'Confidential'."
+            },
+            "handled_by": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ConfidentialCandidateHandlers"
+                },
+                {
+                  "description": "With result 'Confidential': who handles the candidate (the people and groups on its access list). Empty when only the company's owners and administrators do. Nothing else about the candidate is returned."
+                }
+              ]
             },
             "profile_id": {
               "type": "string",
@@ -14718,6 +14835,10 @@
               "type": "string",
               "nullable": true,
               "description": "The candidate (profile_interview.id) for candidate rows. Null for team members and coaching users."
+            },
+            "interview_url": {
+              "type": "string",
+              "description": "With result 'CoachingLinkCreated': the signed link that signs the learner in on the company's coaching portal and opens the session. Share it yourself; it expires (expires_in)."
             }
           },
           "required": [
@@ -15146,6 +15267,15 @@
                   "nullable": true,
                   "description": "Visibility (public/merchant_…)."
                 },
+                "is_offered": {
+                  "type": "boolean",
+                  "description": "Whether the avatar is offered for new interviews."
+                },
+                "new_version_id": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Id of the avatar offered instead of this one, if any."
+                },
                 "mojito_language_code": {
                   "type": "string",
                   "nullable": true,
@@ -15213,6 +15343,62 @@
         "required": [
           "data",
           "pagination"
+        ]
+      },
+      "CoachingLedgerEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1042
+          },
+          "created_at": {
+            "type": "string",
+            "example": "2026-12-20T09:15:00Z"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "grant",
+              "hold",
+              "charge",
+              "refund",
+              "low_balance"
+            ],
+            "description": "grant: minutes added; hold: reserved when a session starts; refund: the unused part of a hold returned when it ends; charge: what the session used (informational, the hold already took it); low_balance: the coaching_balance_low webhook was sent.",
+            "example": "refund"
+          },
+          "seconds": {
+            "type": "number",
+            "description": "Seconds added (grant, refund: positive) or taken (hold: negative); for charge the seconds the session used (not taken again), for low_balance 0.",
+            "example": 412
+          },
+          "balance_after": {
+            "type": "number",
+            "description": "coaching_seconds after this change.",
+            "example": 54000
+          },
+          "interview_result_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The session (interview_result.id), when the change belongs to one.",
+            "example": null
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "A note written with a grant.",
+            "example": null
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "kind",
+          "seconds",
+          "balance_after",
+          "interview_result_id",
+          "note"
         ]
       },
       "MerchantStatus": {
@@ -17517,62 +17703,6 @@
         "required": [
           "description"
         ]
-      },
-      "CoachingLedgerEntry": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "number",
-            "example": 1042
-          },
-          "created_at": {
-            "type": "string",
-            "example": "2026-12-20T09:15:00Z"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "grant",
-              "hold",
-              "charge",
-              "refund",
-              "low_balance"
-            ],
-            "description": "grant: minutes added; hold: reserved when a session starts; refund: the unused part of a hold returned when it ends; charge: what the session used (informational, the hold already took it); low_balance: the coaching_balance_low webhook was sent.",
-            "example": "refund"
-          },
-          "seconds": {
-            "type": "number",
-            "description": "Seconds added (grant, refund: positive) or taken (hold: negative); for charge the seconds the session used (not taken again), for low_balance 0.",
-            "example": 412
-          },
-          "balance_after": {
-            "type": "number",
-            "description": "coaching_seconds after this change.",
-            "example": 54000
-          },
-          "interview_result_id": {
-            "type": "string",
-            "nullable": true,
-            "description": "The session (interview_result.id), when the change belongs to one.",
-            "example": null
-          },
-          "note": {
-            "type": "string",
-            "nullable": true,
-            "description": "A note written with a grant.",
-            "example": null
-          }
-        },
-        "required": [
-          "id",
-          "created_at",
-          "kind",
-          "seconds",
-          "balance_after",
-          "interview_result_id",
-          "note"
-        ]
       }
     },
     "parameters": {}
@@ -18142,7 +18272,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "hint": {
+                          "type": "string",
+                          "description": "Only on a refused lifecycle change: why, as a code. bad_transition, reason_required, reason_not_applicable, reason_not_found, note_too_long, feature_off, read_only, not_found or position_access_denied; others may be added.",
+                          "example": "reason_required"
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -18152,7 +18296,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "hint": {
+                          "type": "string",
+                          "description": "Only on a refused lifecycle change: why, as a code. bad_transition, reason_required, reason_not_applicable, reason_not_found, note_too_long, feature_off, read_only, not_found or position_access_denied; others may be added.",
+                          "example": "reason_required"
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -18162,7 +18320,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "hint": {
+                          "type": "string",
+                          "description": "Only on a refused lifecycle change: why, as a code. bad_transition, reason_required, reason_not_applicable, reason_not_found, note_too_long, feature_off, read_only, not_found or position_access_denied; others may be added.",
+                          "example": "reason_required"
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -18172,7 +18344,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "hint": {
+                          "type": "string",
+                          "description": "Only on a refused lifecycle change: why, as a code. bad_transition, reason_required, reason_not_applicable, reason_not_found, note_too_long, feature_off, read_only, not_found or position_access_denied; others may be added.",
+                          "example": "reason_required"
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -20052,6 +20238,10 @@
                 "undecided-pre-screening",
                 "undecided-meeting",
                 "shortlist",
+                "waiting-approval",
+                "with-candidate",
+                "hired",
+                "rejected",
                 "decided",
                 "decided-selected",
                 "decided-rejected",
@@ -20065,7 +20255,7 @@
                 "archived-public_avatar",
                 ""
               ],
-              "description": "Filter by decision/completion state, as the admin results tabs do. Omit (or empty) to include all. undecided: completed and waiting for a recruiter decision, not shortlisted (undecided-interview, undecided-pre-screening and undecided-meeting narrow it to the current step type; undecided-pre-screening and undecided-meeting match multi-stage applications only); shortlist: waiting for a decision and shortlisted; decided: decided either way; decided-selected / decided-rejected: accepted / rejected (by a recruiter or the AI); submitted: the interview was submitted; completed: the candidate is done; incomplete: the candidate still has something to do; failed: the interview or its processing failed; abandoned: abandoned or stopped without speech; archived-interview: archived results; public_avatar / archived-public_avatar: public avatar sessions (single-stage only).",
+              "description": "Filter by whose move it is, or by decision/completion state. Omit (or empty) to include all. The tabs of the admin applications list are undecided, shortlist, waiting-approval, with-candidate, hired, rejected and archived-interview. undecided: waiting for a recruiter: a result to decide, a meeting outcome to give, an offer to send, a declined signature to handle; not shortlisted (undecided-interview, undecided-pre-screening and undecided-meeting narrow it to the current step type; undecided-pre-screening and undecided-meeting match multi-stage applications only); shortlist: waiting for a decision and shortlisted; waiting-approval: an approval step in progress, or an offer waiting for its approvers; with-candidate: the next move is the candidate's (an interview to finish or start, a meeting to book, an offer or a document to answer); hired: hired (a stand-alone interview: selected); rejected: rejected by a recruiter or the AI, or the candidate declined or withdrew; decided: decided either way; decided-selected / decided-rejected: accepted / rejected (by a recruiter or the AI); submitted: the interview was submitted; completed: the candidate is done; incomplete: the candidate still has something to do; failed: the interview or its processing failed; abandoned: abandoned or stopped without speech; archived-interview: archived results; public_avatar / archived-public_avatar: public avatar sessions (single-stage only).",
               "example": "undecided"
             },
             "required": false,
@@ -20081,7 +20271,10 @@
                 "invited",
                 "meeting",
                 "external_assessment",
-                "certo_verification"
+                "certo_verification",
+                "approval",
+                "offer",
+                "document_signature"
               ],
               "description": "Filter by the type of the current pipeline step. A single-stage interview counts as interview. Omit for all. Use position_def_step_id instead to filter by one step of a position.",
               "example": "interview"
@@ -21358,7 +21551,7 @@
           "Candidates"
         ],
         "summary": "List candidates",
-        "description": "Paginated list of a merchant's candidates (the admin-portal candidates list), scoped to your token's merchant (or a merchant_id override). Capped at 1000 records per page. Filters: activity tab, source, text, emoji, owner, kind, channel, mentioned_me; or a search with the segment builder's rules (rules) or a saved segment's members (segment_id). Candidates hidden from you by position access are never listed. Each read is recorded in the company audit log.",
+        "description": "Paginated list of a merchant's candidates (the admin-portal candidates list), scoped to your token's merchant (or a merchant_id override). Capped at 1000 records per page. Filters: activity tab, source, text, emoji, owner, kind, channel, mentioned_me; or a search with the segment builder's rules (rules) or a saved segment's members (segment_id). Candidates hidden from you by position access are never listed; a confidential candidate you cannot open appears only as a placeholder in `confidential` (that it exists and who handles it, nothing else), on the first page of the plain list, and with filter_text only when that text is its exact e-mail or phone. Each read is recorded in the company audit log.",
         "security": [
           {
             "bearerAuth": []
@@ -21380,14 +21573,18 @@
             "schema": {
               "type": "string",
               "enum": [
+                "active",
+                "hired",
+                "past",
+                "no-applications",
                 "interview",
                 "pre-screening",
                 "no-action",
                 "leads",
                 ""
               ],
-              "description": "Filter candidates by recent activity. Omit (or empty) to include all.",
-              "example": "interview"
+              "description": "Filter candidates by where they stand. Omit (or empty) to include all. active: at least one open application; hired: hired for a position and nothing else open; past: every application is closed (rejected, withdrew or the position closed); no-applications: never applied (imported, sourced or added by hand). Every candidate is in exactly one of these four. interview / pre-screening: has an interview / a pre-screening; no-action: has neither, nor a public avatar conversation; leads: public avatar conversations.",
+              "example": "active"
             },
             "required": false,
             "name": "tab",
@@ -24327,6 +24524,16 @@
               }
             }
           },
+          "404": {
+            "description": "No knowledge base store with this `knowledge_base_store_id` that your company can use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error, including an `interview_ids` entry that is not an interview of this company on this knowledge base.",
             "content": {
@@ -24338,7 +24545,7 @@
             }
           },
           "500": {
-            "description": "Server error (includes a missing/invalid file or store).",
+            "description": "Server error (includes a missing or invalid file).",
             "content": {
               "application/json": {
                 "schema": {
@@ -25389,13 +25596,10 @@
               "enum": [
                 "interactive_heygen",
                 "interactive_elevenlabs",
-                "interactive_spatius",
                 "interactive_gsplat",
-                "offline_heygen",
-                "offline_elai",
-                "offline_synthesia"
+                "offline_heygen"
               ],
-              "description": "Filter by avatar template type. Omit for all.",
+              "description": "Filter by avatar template type. Omit for all (the retired interactive_spatius is never listed).",
               "example": "interactive_heygen"
             },
             "required": false,
@@ -25501,6 +25705,21 @@
             },
             "required": false,
             "name": "include_public",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "default": "false",
+              "description": "Include avatars that are no longer offered for new interviews, such as one with a newer version (excluded by default). Interviews that use them keep working.",
+              "example": "false"
+            },
+            "required": false,
+            "name": "include_not_offered",
             "in": "query"
           },
           {
