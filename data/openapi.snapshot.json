@@ -6684,6 +6684,147 @@
         ],
         "additionalProperties": false
       },
+      "MeetingTranscriptTurn": {
+        "type": "object",
+        "properties": {
+          "speaker": {
+            "type": "string",
+            "description": "Who spoke, as Microsoft Teams names them; empty when unknown."
+          },
+          "text": {
+            "type": "string",
+            "description": "What was said."
+          },
+          "start": {
+            "type": "number",
+            "description": "Seconds from the start of the transcript."
+          },
+          "end": {
+            "type": "number",
+            "description": "Seconds from the start of the transcript."
+          }
+        },
+        "required": [
+          "speaker",
+          "text",
+          "start",
+          "end"
+        ]
+      },
+      "MeetingTranscript": {
+        "type": "object",
+        "properties": {
+          "position_result_step_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The meeting step asked for."
+          },
+          "candidate_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "The candidate (profile_interview.id)."
+          },
+          "meeting_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "The booking (position_meeting_booking.id); null when nothing is booked."
+          },
+          "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "asked",
+              "declined",
+              "waiting",
+              "ready",
+              "none",
+              "failed",
+              "cancelled"
+            ],
+            "description": "asked: the candidate has not answered whether the meeting may be recorded; declined; waiting: agreed, the meeting or its transcript is still to come; ready; none: Teams made no transcript; failed: see error; cancelled: the meeting did not take place. null: no transcript to expect, see blocked."
+          },
+          "blocked": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "no_booking",
+              "not_teams",
+              "group",
+              "no_permission"
+            ],
+            "description": "Why the current meeting cannot be transcribed: no_booking, not_teams, group (several candidates share it), no_permission (the interviewer has not allowed meeting transcripts for their Microsoft account). null = it can."
+          },
+          "candidate_choice": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "agreed",
+              "declined"
+            ],
+            "description": "The candidate's answer; null = not answered."
+          },
+          "candidate_choice_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "When they answered (ISO 8601)."
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why it failed, e.g. permission_missing, blocked_by_admin, no_meeting, provider_error; retention = deleted by the retention rule."
+          },
+          "source": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where the transcript comes from: teams."
+          },
+          "language": {
+            "type": "string",
+            "nullable": true,
+            "description": "The spoken language the meeting is transcribed in (platform language code)."
+          },
+          "started_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "When the transcript starts (ISO 8601)."
+          },
+          "ended_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "When the last words were said (ISO 8601)."
+          },
+          "fetched_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "When JobMojito received it (ISO 8601)."
+          },
+          "turns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingTranscriptTurn"
+            },
+            "description": "What was said, in order; empty unless status is ready."
+          }
+        },
+        "required": [
+          "position_result_step_id",
+          "candidate_id",
+          "meeting_id",
+          "status",
+          "blocked",
+          "candidate_choice",
+          "candidate_choice_at",
+          "error",
+          "source",
+          "language",
+          "started_at",
+          "ended_at",
+          "fetched_at",
+          "turns"
+        ]
+      },
       "PositionDuplicateResult": {
         "type": "object",
         "properties": {
@@ -19127,6 +19268,95 @@
           }
         },
         "operationId": "manage_meeting_slot"
+      }
+    },
+    "/merchant-meeting-transcript-get": {
+      "get": {
+        "tags": [
+          "Positions"
+        ],
+        "summary": "Get the transcript of a meeting",
+        "description": "The transcript of a candidate's Microsoft Teams meeting on a meeting step, with its state while there is none yet. Company feature meeting_transcripts. A meeting is recorded and transcribed only when the candidate agreed on their booking page; the transcript arrives some minutes after the meeting ends. Read only, and audited as a view of the candidate.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The candidate's meeting step (position_result_step.id)."
+            },
+            "required": true,
+            "name": "position_result_step_id",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The transcript, or why there is none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingTranscript"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not company staff, another company, or the company feature meeting_transcripts is off (the message names it).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such meeting step, or it is not visible to you.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error; the message (and name, when given) says which field or setting.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "get_meeting_transcript"
       }
     },
     "/merchant-position-duplicate": {

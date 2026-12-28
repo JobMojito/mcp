@@ -215,8 +215,9 @@ TOOLS BY TASK (a description's [label] is the API section it comes from, which c
   nothing), set_interview_state (publication status, vacancy lifecycle),
   request_another_interview_attempt
 • Positions: set_position_process (steps of a draft), update_position_step (one
-  step's settings), manage_meeting_slot, duplicate_position, duplicate_interview
-  (copies a stand-alone interview)
+  step's settings), manage_meeting_slot, get_meeting_transcript (a Teams meeting
+  the candidate agreed to have transcribed), duplicate_position,
+  duplicate_interview (copies a stand-alone interview)
 • Candidates: list_candidates, get_candidate, list_candidate_filters,
   add_candidate_note, set_candidate_tags, manage_candidate_tag; duplicates:
   preview_candidate_merge, merge_candidates, dismiss_candidate_duplicate;

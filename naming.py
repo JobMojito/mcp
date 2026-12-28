@@ -1247,6 +1247,13 @@ TOOL_META: dict[tuple[str, str], ToolMeta] = {
         "cancel candidates' bookings, e-mailing them; a cancellation cannot be undone. "
         + _OPEN_WORLD,
     ),
+    ("GET", "/merchant-meeting-transcript-get"): _read(
+        "get_meeting_transcript",
+        "Get the transcript of a meeting",
+        "What was said in a Teams meeting (`turns`), or why there is none "
+        "(`status`, `blocked`). Only if the candidate agreed.",
+        _READ_WHY,
+    ),
     ("POST", "/merchant-position-duplicate"): _write(
         "duplicate_position",
         "Copy a position",

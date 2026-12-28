@@ -24,13 +24,13 @@ os.environ.setdefault("DEVELOPER_DOCS_MCP_URL", "")
 os.environ.setdefault("DEVELOPER_DOCS_MCP_CLIENT_ID", "")
 os.environ.setdefault("DEVELOPER_DOCS_MCP_CLIENT_SECRET", "")
 
-# Every tool generated from the API (72): curated in naming.TOOL_META, not ignored.
+# Every tool generated from the API (73): curated in naming.TOOL_META, not ignored.
 EXPECTED_API_TOOLS = {
     # interviews and positions
     "create_interview", "create_persona", "get_interview_definition", "update_interview",
     "verify_interview", "set_interview_state", "list_interviews", "duplicate_interview", "generate_interview_url",
     "request_another_interview_attempt", "set_position_process", "update_position_step",
-    "manage_meeting_slot", "duplicate_position",
+    "manage_meeting_slot", "get_meeting_transcript", "duplicate_position",
     # the company's decision and position status reasons
     "list_reasons", "get_reason", "save_reason",
     "list_booking_links", "get_booking_link", "save_booking_link",
@@ -100,7 +100,7 @@ async def test_all_tools_present():
     names = await _tool_names(server.mcp)
     missing = (EXPECTED_API_TOOLS | EXPECTED_DOC_TOOLS) - names
     assert not missing, f"missing tools: {missing}"
-    assert len(EXPECTED_API_TOOLS) == 72
+    assert len(EXPECTED_API_TOOLS) == 73
     # the whole list, so a tool that appears without being curated fails here too
     assert names == EXPECTED_API_TOOLS | EXPECTED_DOC_TOOLS | EXPECTED_SERVER_TOOLS
     # Ignored endpoints must not be exposed.

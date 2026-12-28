@@ -34,6 +34,7 @@ NEW_TOOLS = {
     "set_position_process": ("POST", "/merchant-position-process-save", "Set a position's steps", False),
     "update_position_step": ("POST", "/merchant-position-step-update", "Change a position step's settings", False),
     "manage_meeting_slot": ("POST", "/merchant-meeting-slot-manage", "Create, change or delete a meeting slot", False),
+    "get_meeting_transcript": ("GET", "/merchant-meeting-transcript-get", "Get the transcript of a meeting", True),
     "duplicate_position": ("POST", "/merchant-position-duplicate", "Copy a position", False),
     "duplicate_interview": ("POST", "/merchant-interview-duplicate", "Copy an interview", False),
     "get_candidate": ("GET", "/merchant-candidate-get", "Get a candidate", True),

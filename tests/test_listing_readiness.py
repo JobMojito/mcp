@@ -71,6 +71,7 @@ EXPECTED_READ_ONLY = {
     "get_reason",
     "list_booking_links",
     "get_booking_link",
+    "get_meeting_transcript",
     "get_component_style_guide",
     "generate_component_styles",
     "search_documentation",
